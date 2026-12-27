@@ -2,7 +2,11 @@
 
 // Adapt this guard when replacing the counter. Preserve any work in progress.
 function canApplyUpdate() {
-  return count === 0;
+  if (typeof count !== 'undefined') return count === 0;
+  if (typeof window !== 'undefined' && typeof window.__seMomsHasWork === 'function') {
+    return !window.__seMomsHasWork();
+  }
+  return true;
 }
 
 const fromWebApps = (typeof window !== 'undefined' && window.__fromWebApps === true) ||

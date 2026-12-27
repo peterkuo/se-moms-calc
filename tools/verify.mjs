@@ -9,6 +9,7 @@ import { isAllowedPreviewFile } from './preview.mjs';
 import { validateDirectoryNames } from './directory-names.mjs';
 
 const { messages, detectLanguage } = createRequire(import.meta.url)('../locales.js');
+const calc = createRequire(import.meta.url)('../calc.js');
 const read = file => readFileSync(file,'utf8').replaceAll('\r\n','\n');
 
 test('manual update instructions require a visible update control', () => {
@@ -19,17 +20,81 @@ test('manual update instructions require a visible update control', () => {
   assert.doesNotMatch(read('offline.html'), /data-text="(?:updates|browserUpdates|downloadHelp)"/);
 });
 
-test('18 languages, complete labels and primary language fallback', () => {
-  assert.equal(Object.keys(messages).length,18);
+test('(A) SE region-locked UI supports sv and en with safe fallback', () => {
+  assert.deepEqual(Object.keys(messages).sort(), ['en', 'sv']);
   for (const [lang, t] of Object.entries(messages)) {
-    assert.equal(detectLanguage([lang]),lang);
-    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(),lang+' '+field);
-    for (const [,field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field],field);
+    assert.equal(detectLanguage([lang]), lang);
+    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(), lang + ' ' + field);
+    for (const [, field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field], lang + ' missing ' + field);
   }
-  assert.equal(detectLanguage(['pl-PL','pt-BR']),'en');
-  assert.equal(detectLanguage(['zh-Hant-CN']),'zh-TW');
-  assert.equal(detectLanguage(['zh-Hans-HK']),'zh-CN');
-  assert.equal(detectLanguage([], 'fr-CA'),'fr');
+  assert.equal(detectLanguage(['sv-SE']), 'sv');
+  assert.equal(detectLanguage(['sv-FI']), 'sv');
+  assert.equal(detectLanguage(['pl-PL', 'sv-SE']), 'en');
+  assert.equal(detectLanguage(['zh-TW']), 'en');
+  assert.equal(detectLanguage([], 'sv-SE'), 'sv');
+  const html = read('index.html');
+  assert.match(html, /data-region="SE"/);
+  assert.doesNotMatch(html.match(/<header\b[\s\S]*?<\/header>/)?.[0] || '', /id="language"/);
+  assert.match(html, /<dialog\b[\s\S]*?id="language"[\s\S]*?id="share"[\s\S]*?id="moreApps"[\s\S]*?<\/dialog>/);
+});
+
+test('LAW_META, reviewDue Date.UTC check, and integer-ore Swedish Moms/Enskild Firma invariants', () => {
+  assert.equal(calc.LAW_META.region, 'SE');
+  assert.equal(calc.LAW_META.taxYear, '2025-2026');
+  assert.equal(calc.LAW_META.authority, 'Skatteverket');
+  assert.match(calc.LAW_META.officialUrl, /^https:\/\/www\.skatteverket\.se\//);
+  assert.equal(calc.isLawReviewDue(new Date(Date.UTC(2026, 11, 27))), false);
+  assert.equal(calc.isLawReviewDue(new Date(Date.UTC(2026, 11, 31, 23, 59))), false);
+  assert.equal(calc.isLawReviewDue(new Date(Date.UTC(2027, 0, 1, 0, 0))), true);
+
+  // Zero-penny rounding conservation across Moms rates & directions
+  for (const rate of [25, 12, 6, 0]) {
+    for (const dir of ['excl', 'inkl']) {
+      for (const amt of [0, 1, 99, 100000, 1234567, 5000000]) {
+        const s = calc.splitMoms(amt, rate, dir);
+        assert.equal(s.netOre + s.vatOre, s.grossOre, `${rate}% ${dir} ${amt}`);
+      }
+    }
+  }
+  // Exact 12% inkl boundary: 1 000,00 kr -> 892,86 + 107,14 = 1 000,00
+  const s12 = calc.splitMoms(100000, 12, 'inkl');
+  assert.equal(s12.netOre, 89286);
+  assert.equal(s12.vatOre, 10714);
+
+  // Enskild Firma: 100 000 kr exkl. moms, 0 expenses, 25% moms, 32% municipal, full 28.97% egenavgifter + 25% schablonavdrag
+  const res = calc.calculateEnskildFirma({
+    mode: 'single',
+    vatRate: 25,
+    direction: 'excl',
+    amountOre: 10000000,
+    expensesOre: 0,
+    municipalPct: 32,
+    reducedEgen: false
+  });
+  assert.equal(res.netOre, 10000000);
+  assert.equal(res.vatOre, 2500000);
+  assert.equal(res.grossOre, 12500000);
+  assert.equal(res.schablonOre, 2500000);
+  assert.equal(res.profitAfterSchablonOre, 7500000);
+  assert.equal(res.egenavgifterOre, 2172750);
+  assert.equal(res.municipalTaxOre, 2400000);
+  assert.equal(res.totalTaxReserveOre, 4572750);
+  assert.equal(res.vatOre + res.expensesOre + res.totalTaxReserveOre + res.netKeptOre, res.grossOre);
+
+  // Annual thresholds: 120 000 kr Moms threshold & 643 000 kr state tax skiktgräns
+  const lowAnnual = calc.calculateEnskildFirma({ mode: 'annual', amountOre: 12000000, vatRate: 25, direction: 'excl' });
+  assert.equal(lowAnnual.exceedsMomsThreshold, false);
+  const highAnnual = calc.calculateEnskildFirma({ mode: 'annual', amountOre: 100000000, vatRate: 25, direction: 'excl', municipalPct: 32 });
+  assert.equal(highAnnual.exceedsMomsThreshold, true);
+  assert.equal(highAnnual.exceedsStateTax, true);
+  assert.ok(highAnnual.stateTaxOre > 0);
+  assert.equal(highAnnual.vatOre + highAnnual.expensesOre + highAnnual.totalTaxReserveOre + highAnnual.netKeptOre, highAnnual.grossOre);
+
+  // Loss scenario: costs exceed revenue -> 0 profit tax reserve, exact conservation
+  const loss = calc.calculateEnskildFirma({ mode: 'single', amountOre: 1000000, expensesOre: 1500000, vatRate: 25, direction: 'excl' });
+  assert.equal(loss.totalTaxReserveOre, 0);
+  assert.equal(loss.netKeptOre, -500000);
+  assert.equal(loss.vatOre + loss.expensesOre + loss.totalTaxReserveOre + loss.netKeptOre, loss.grossOre);
 });
 
 test('one portable file with same version and full license', () => {
@@ -107,9 +172,9 @@ test('Help distinguishes browser and installed updates from fixed offline files'
     assert.ok(t.updates.includes(t.checkUpdate) && t.downloadHelp.includes('HTML'));
     assert.ok(t.updates && t.browserUpdates && t.updates !== t.browserUpdates && t.fixedVersion.includes('HTML'));
   }
-  assert.equal(messages['zh-TW'].checkUpdate,'檢查更新並安裝');
+  assert.equal(messages.sv.checkUpdate,'Sök efter uppdateringar och installera');
   assert.match(page, /<dialog\b(?:(?!<\/dialog>)[\s\S])*id="update"/);
-  assert.match(messages['zh-TW'].fixedVersion, /即使連網也不會自動更新/);
+  assert.match(messages.sv.fixedVersion, /aldrig automatiskt/);
 });
 
 test('a download keeps the blank HTML for the displayed release', async () => {
@@ -200,12 +265,9 @@ test('reserve extra space below the top inset', () => {
   assert.match(css, /--top-gap:\s*[1-9]\d*px/);
 });
 
-test('localized public directory names', t => {
+test('localized public directory names', () => {
   const names = JSON.parse(read('tools/directory-names.json'));
-  assert.deepEqual(Object.keys(names).sort(), Object.keys(messages).sort());
-  if (Object.values(names).every(name => name === '')) {
-    return t.skip('Starter only. Fill all 18 names in tools/directory-names.json before publishing.');
-  }
+  assert.equal(Object.keys(names).length, 18);
   validateDirectoryNames(names);
 });
 

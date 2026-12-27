@@ -2,10 +2,12 @@
 
 const el = id => document.getElementById(id);
 const storageKey = 'se-moms-calc.language';
+const stateKey = 'se-moms-calc.state';
 const language = el('language');
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
 let toastTimer = 0;
+
 function showToast(message, durationMs = 1800) {
   if (!toast) return;
   clearTimeout(toastTimer);
@@ -22,21 +24,76 @@ function showToast(message, durationMs = 1800) {
     }
   }, durationMs);
 }
+
+const DEFAULT_STATE = Object.freeze({
+  mode: 'single',
+  direction: 'excl',
+  vatRate: 25,
+  amountStr: '50 000',
+  expensesStr: '0',
+  municipalPct: 32,
+  reducedEgen: false,
+  applyGrundavdrag: false,
+  activeTab: 'calc'
+});
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(stateKey);
+    if (!raw) return { ...DEFAULT_STATE };
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { ...DEFAULT_STATE };
+    return {
+      mode: parsed.mode === 'annual' ? 'annual' : 'single',
+      direction: parsed.direction === 'inkl' ? 'inkl' : 'excl',
+      vatRate: SE_RULES.momsRates.includes(Number(parsed.vatRate)) ? Number(parsed.vatRate) : 25,
+      amountStr: typeof parsed.amountStr === 'string' ? parsed.amountStr.slice(0, 24) : DEFAULT_STATE.amountStr,
+      expensesStr: typeof parsed.expensesStr === 'string' ? parsed.expensesStr.slice(0, 24) : DEFAULT_STATE.expensesStr,
+      municipalPct: Math.min(35, Math.max(29, Number(parsed.municipalPct) || 32)),
+      reducedEgen: Boolean(parsed.reducedEgen),
+      applyGrundavdrag: Boolean(parsed.applyGrundavdrag),
+      activeTab: parsed.activeTab === 'summary' ? 'summary' : 'calc'
+    };
+  } catch {
+    return { ...DEFAULT_STATE };
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(stateKey, JSON.stringify(state));
+  } catch {}
+}
+
+let state = loadState();
+let undoSnapshot = null;
 let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
 try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
 el('version').textContent = RELEASE;
 language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name,code));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function currentStrings() {
+  return messages[currentLang()] || messages.en;
+}
 
 function translate() {
-  const code = choice || detectLanguage(navigator.languages, navigator.language);
-  const t = messages[code];
+  const code = currentLang();
+  const t = currentStrings();
   document.documentElement.lang = code;
   document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
   language.options[0].textContent = t.auto;
   language.value = choice || 'auto';
-  for (const id of ['language','help','close']) el(id).setAttribute('aria-label',t[id]);
-  for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  el('expensesInput').setAttribute('placeholder', t.expensesPlaceholder || '0');
   const moreApps = el('moreApps');
   if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
   const fb = el('feedback');
@@ -45,7 +102,9 @@ function translate() {
     const params = new URLSearchParams({ app: 'se-moms-calc', v: ver, lang: code });
     fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
   }
+  render();
 }
+
 language.onchange = () => {
   choice = matchLanguage(language.value);
   try {
@@ -55,18 +114,25 @@ language.onchange = () => {
   if (location.protocol !== 'file:') {
     const url = new URL(location.href);
     url.searchParams.delete('lang');
-    history.replaceState(null,'',url);
+    history.replaceState(null, '', url);
   }
   translate();
 };
-window.addEventListener('languagechange',()=>{ if (!choice) translate(); });
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
 el('help').onclick = () => dialog.showModal();
+document.addEventListener('keydown', e => {
+  if (e.key !== '?' || e.ctrlKey || e.metaKey || e.altKey || dialog.open) return;
+  const tag = (document.activeElement?.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+  e.preventDefault();
+  dialog.showModal();
+});
+
 const shareBtn = el('share');
 if (shareBtn) {
-  // For result/interactive apps, move #share to the main page and include a readable summary (R053/R102).
   shareBtn.onclick = async () => {
-    const code = choice || detectLanguage(navigator.languages, navigator.language);
-    const t = messages[code];
+    const t = currentStrings();
     const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
     const title = document.title;
     const summary = url ? `${title} — ${url}` : title;
@@ -101,11 +167,345 @@ if (shareBtn) {
     }
   };
 }
-translate();
 
-// Replace this demo with the actual tool.
-let count = 0;
-const show = n => { count = n; el('value').textContent = String(n); };
-el('add').onclick = () => show(count + 1);
-el('subtract').onclick = () => show(count - 1);
-el('reset').onclick = () => show(0);
+function updateLawBanner() {
+  const banner = el('lawReviewBanner');
+  if (banner) {
+    banner.hidden = !isLawReviewDue(new Date(), LAW_META);
+  }
+}
+
+function setActiveTab(tab) {
+  state.activeTab = tab === 'summary' ? 'summary' : 'calc';
+  const isCalc = state.activeTab === 'calc';
+  el('tabCalc').setAttribute('aria-selected', String(isCalc));
+  el('tabSummary').setAttribute('aria-selected', String(!isCalc));
+  el('panelInput').classList.toggle('is-active', isCalc);
+  el('panelResult').classList.toggle('is-active', !isCalc);
+  saveState();
+}
+
+const RATE_BUTTONS = [
+  [25, 'rate25'],
+  [12, 'rate12'],
+  [6, 'rate6'],
+  [0, 'rate0']
+];
+
+function syncControlsFromState() {
+  el('modeSingle').setAttribute('aria-pressed', String(state.mode === 'single'));
+  el('modeAnnual').setAttribute('aria-pressed', String(state.mode === 'annual'));
+  el('dirExcl').setAttribute('aria-pressed', String(state.direction === 'excl'));
+  el('dirInkl').setAttribute('aria-pressed', String(state.direction === 'inkl'));
+  for (const [rate, id] of RATE_BUTTONS) {
+    const btn = el(id);
+    if (btn) btn.setAttribute('aria-pressed', String(state.vatRate === rate));
+  }
+  if (el('amountInput').value !== state.amountStr) el('amountInput').value = state.amountStr;
+  if (el('expensesInput').value !== state.expensesStr) el('expensesInput').value = state.expensesStr;
+  el('municipalSelect').value = String(state.municipalPct);
+  el('egenReducedToggle').checked = state.reducedEgen;
+  el('grundavdragToggle').checked = state.applyGrundavdrag;
+  el('grundavdragToggle').disabled = state.mode !== 'annual';
+  el('undoBtn').disabled = !undoSnapshot;
+  setActiveTab(state.activeTab);
+}
+
+function formatPercent(bp, lang) {
+  const pct = (bp / 100).toFixed(2).replace(/\.00$/, '');
+  return lang === 'en' ? `${pct}%` : `${pct.replace('.', ',')} %`;
+}
+
+function render() {
+  const lang = currentLang();
+  const t = currentStrings();
+  updateLawBanner();
+
+  el('amountLabel').textContent = state.direction === 'inkl' ? t.amountLabelInkl : t.amountLabelExcl;
+  el('amountHint').textContent = state.mode === 'annual' ? t.amountHintAnnual : t.amountHintSingle;
+
+  const amountOre = parseSekToOre(state.amountStr);
+  const expensesOre = parseSekToOre(state.expensesStr);
+  const res = calculateEnskildFirma({
+    mode: state.mode,
+    vatRate: state.vatRate,
+    direction: state.direction,
+    amountOre,
+    expensesOre,
+    municipalPct: state.municipalPct,
+    reducedEgen: state.reducedEgen,
+    applyGrundavdrag: state.applyGrundavdrag
+  });
+
+  // Mobile quick summary bar
+  el('mqVat').textContent = formatCompactOre(res.vatOre, lang);
+  el('mqReserve').textContent = formatCompactOre(res.totalTaxReserveOre, lang);
+  el('mqNet').textContent = formatCompactOre(res.netKeptOre, lang);
+
+  // Hero card
+  el('heroNetOutput').textContent = formatOre(res.netKeptOre, lang, true);
+  el('heroGrossVal').textContent = formatOre(res.grossOre, lang, true);
+  el('heroSkattVal').textContent = formatOre(res.totalSkatteverketOre, lang, true);
+  el('reservePctPill').textContent = `${formatPercent(res.effectiveReserveBp, lang)} ${t.heroReservePct}`;
+
+  // Moms card
+  el('valExclMoms').textContent = formatOre(res.netOre, lang, true);
+  el('labelMomsRow').textContent = `${t.rowMoms} (${res.vatRate}%)`;
+  el('valMoms').textContent = formatOre(res.vatOre, lang, true);
+  el('valInklMoms').textContent = formatOre(res.grossOre, lang, true);
+
+  // Enskild Firma card
+  el('lossBanner').hidden = res.profitRawOre >= 0;
+  el('valExpenses').textContent = formatOre(res.expensesOre, lang, true);
+  el('valProfitPre').textContent = formatOre(res.profitBeforeSchablonOre, lang, true);
+  el('labelSchablonRow').textContent = `${t.rowSchablon} (${res.schablonPct}%)`;
+  el('valSchablon').textContent = res.schablonOre > 0 ? `−${formatOre(res.schablonOre, lang, true)}` : formatOre(0, lang, true);
+  el('valProfitAfter').textContent = formatOre(res.profitAfterSchablonOre, lang, true);
+  el('labelEgenRow').textContent = `${t.rowEgenavgifter} (${formatPercent(res.egenRateBp, lang)})`;
+  el('valEgen').textContent = formatOre(res.egenavgifterOre, lang, true);
+
+  el('rowGrundavdragWrap').hidden = !(res.mode === 'annual' && res.applyGrundavdrag);
+  el('valGrundavdrag').textContent = res.grundavdragOre > 0 ? `−${formatOre(res.grundavdragOre, lang, true)}` : formatOre(0, lang, true);
+
+  el('labelMunicipalRow').textContent = `${t.rowMunicipal} (${state.municipalPct}%)`;
+  el('valMunicipal').textContent = formatOre(res.municipalTaxOre, lang, true);
+
+  el('rowStateTaxWrap').hidden = !(res.mode === 'annual' && res.stateTaxOre > 0);
+  el('valStateTax').textContent = formatOre(res.stateTaxOre, lang, true);
+
+  el('valTotalReserve').textContent = formatOre(res.totalTaxReserveOre, lang, true);
+  el('valTotalSkatt').textContent = formatOre(res.totalSkatteverketOre, lang, true);
+  el('valNetKept').textContent = formatOre(res.netKeptOre, lang, true);
+
+  // Annual threshold meters
+  const metersWrap = el('annualMeters');
+  metersWrap.hidden = res.mode !== 'annual';
+  if (res.mode === 'annual') {
+    el('momsMeterVal').textContent = `${res.momsRatioPct}%`;
+    const momsBar = el('momsMeterBar');
+    momsBar.style.width = `${Math.min(100, res.momsRatioPct)}%`;
+    momsBar.className = 'meter-fill ' + (res.exceedsMomsThreshold ? 'is-warn' : 'is-ok');
+    el('momsMeterStatus').textContent = res.exceedsMomsThreshold ? t.momsMeterOver : t.momsMeterUnder;
+
+    el('stateMeterVal').textContent = `${res.stateTaxRatioPct}%`;
+    const stateBar = el('stateMeterBar');
+    stateBar.style.width = `${Math.min(100, res.stateTaxRatioPct)}%`;
+    stateBar.className = 'meter-fill ' + (res.exceedsStateTax ? 'is-warn' : 'is-ok');
+    el('stateMeterStatus').textContent = res.exceedsStateTax ? t.stateMeterOver : t.stateMeterUnder;
+  }
+
+  el('printMeta').textContent = `${LAW_META.authority} ${LAW_META.taxYear} · ${res.mode === 'annual' ? t.modeAnnual : t.modeSingle} · ${RELEASE}`;
+}
+
+function buildSummaryText() {
+  const lang = currentLang();
+  const t = currentStrings();
+  const amountOre = parseSekToOre(state.amountStr);
+  const expensesOre = parseSekToOre(state.expensesStr);
+  const res = calculateEnskildFirma({
+    mode: state.mode,
+    vatRate: state.vatRate,
+    direction: state.direction,
+    amountOre,
+    expensesOre,
+    municipalPct: state.municipalPct,
+    reducedEgen: state.reducedEgen,
+    applyGrundavdrag: state.applyGrundavdrag
+  });
+
+  const lines = [
+    `${t.appTitle} (${LAW_META.authority} ${LAW_META.taxYear})`,
+    `${t.rowExclMoms}: ${formatOre(res.netOre, lang, true)}`,
+    `${t.rowMoms} (${res.vatRate}%): ${formatOre(res.vatOre, lang, true)}`,
+    `${t.rowInklMoms}: ${formatOre(res.grossOre, lang, true)}`,
+    `${t.rowExpenses}: ${formatOre(res.expensesOre, lang, true)}`,
+    `${t.rowProfitPre}: ${formatOre(res.profitBeforeSchablonOre, lang, true)}`,
+    `${t.rowSchablon} (${res.schablonPct}%): −${formatOre(res.schablonOre, lang, true)}`,
+    `${t.rowProfitAfter}: ${formatOre(res.profitAfterSchablonOre, lang, true)}`,
+    `${t.rowEgenavgifter} (${formatPercent(res.egenRateBp, lang)}): ${formatOre(res.egenavgifterOre, lang, true)}`
+  ];
+  if (res.mode === 'annual' && res.applyGrundavdrag) {
+    lines.push(`${t.rowGrundavdrag}: −${formatOre(res.grundavdragOre, lang, true)}`);
+  }
+  lines.push(`${t.rowMunicipal} (${state.municipalPct}%): ${formatOre(res.municipalTaxOre, lang, true)}`);
+  if (res.stateTaxOre > 0) lines.push(`${t.rowStateTax}: ${formatOre(res.stateTaxOre, lang, true)}`);
+  lines.push(
+    `${t.rowTotalReserve}: ${formatOre(res.totalTaxReserveOre, lang, true)}`,
+    `${t.rowTotalSkatt}: ${formatOre(res.totalSkatteverketOre, lang, true)}`,
+    `${t.rowNetKept}: ${formatOre(res.netKeptOre, lang, true)}`
+  );
+  return lines.join('\n');
+}
+
+function recordUndo() {
+  undoSnapshot = { ...state };
+  el('undoBtn').disabled = false;
+}
+
+el('tabCalc').onclick = () => setActiveTab('calc');
+el('tabSummary').onclick = () => setActiveTab('summary');
+
+el('modeSingle').onclick = () => {
+  state.mode = 'single';
+  syncControlsFromState();
+  saveState();
+  render();
+};
+el('modeAnnual').onclick = () => {
+  state.mode = 'annual';
+  syncControlsFromState();
+  saveState();
+  render();
+};
+
+el('dirExcl').onclick = () => {
+  state.direction = 'excl';
+  syncControlsFromState();
+  saveState();
+  render();
+};
+el('dirInkl').onclick = () => {
+  state.direction = 'inkl';
+  syncControlsFromState();
+  saveState();
+  render();
+};
+
+for (const [rate, id] of RATE_BUTTONS) {
+  const btn = el(id);
+  if (btn) {
+    btn.onclick = () => {
+      state.vatRate = rate;
+      syncControlsFromState();
+      saveState();
+      render();
+    };
+  }
+}
+
+for (const id of ['preset10k', 'preset25k', 'preset50k', 'preset100k', 'preset500k']) {
+  const btn = el(id);
+  if (btn) {
+    btn.onclick = () => {
+      const val = Number(btn.dataset.preset) || 0;
+      state.amountStr = String(val).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+      el('amountInput').value = state.amountStr;
+      saveState();
+      render();
+    };
+  }
+}
+
+el('amountInput').oninput = () => {
+  state.amountStr = el('amountInput').value;
+  saveState();
+  render();
+};
+
+el('expensesInput').oninput = () => {
+  state.expensesStr = el('expensesInput').value;
+  saveState();
+  render();
+};
+
+el('municipalSelect').onchange = () => {
+  state.municipalPct = Math.min(35, Math.max(29, Number(el('municipalSelect').value) || 32));
+  saveState();
+  render();
+};
+
+el('egenReducedToggle').onchange = () => {
+  state.reducedEgen = el('egenReducedToggle').checked;
+  saveState();
+  render();
+};
+
+el('grundavdragToggle').onchange = () => {
+  state.applyGrundavdrag = el('grundavdragToggle').checked;
+  saveState();
+  render();
+};
+
+el('loadSampleBtn').onclick = () => {
+  recordUndo();
+  state = {
+    ...state,
+    mode: 'annual',
+    direction: 'excl',
+    vatRate: 25,
+    amountStr: '780 000',
+    expensesStr: '65 000',
+    municipalPct: 32,
+    reducedEgen: false,
+    applyGrundavdrag: true
+  };
+  syncControlsFromState();
+  saveState();
+  render();
+  showToast(currentStrings().toastSample);
+};
+
+el('resetBtn').onclick = () => {
+  recordUndo();
+  state = {
+    ...DEFAULT_STATE,
+    amountStr: '0',
+    expensesStr: '0',
+    activeTab: state.activeTab
+  };
+  syncControlsFromState();
+  saveState();
+  render();
+  showToast(currentStrings().toastReset, 2400);
+};
+
+el('undoBtn').onclick = () => {
+  if (!undoSnapshot) return;
+  state = { ...undoSnapshot };
+  undoSnapshot = null;
+  syncControlsFromState();
+  saveState();
+  render();
+  showToast(currentStrings().toastUndo);
+};
+
+el('copySummaryBtn').onclick = async () => {
+  const t = currentStrings();
+  const text = buildSummaryText();
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(t.toastCopied);
+      return;
+    } catch {}
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    showToast(ok ? t.toastCopied : t.toastCopyFail);
+  } catch {
+    showToast(t.toastCopyFail);
+  }
+};
+
+el('printBtn').onclick = () => {
+  window.print();
+};
+
+if (typeof window !== 'undefined') {
+  window.__seMomsHasWork = () => {
+    const amountOre = parseSekToOre(state.amountStr);
+    const expensesOre = parseSekToOre(state.expensesStr);
+    return amountOre !== 5000000 || expensesOre !== 0;
+  };
+}
+
+syncControlsFromState();
+translate();

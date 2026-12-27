@@ -1,41 +1,46 @@
 # se-moms-calc 接手紀錄
 
-## 施工前查核與適用條件
+## 狀態總覽
+- **產品名稱**：SE Moms & Enskild Firma（瑞典 Moms 增值稅與自僱留存）
+- **目前版本**：`v001 · Beta`（`version.js` 為 `const RELEASE = 'v001';`）
+- **地區分類**：**(A) 類硬法規地區限定 App**，`data-region="SE"`（Sweden，適用 Skatteverket 2025–2026 規定）
+- **支援語系**：Beta 期雙語 `[sv, en]`（Svenska / English，首選不支援回退 `en`）；`#language` 收折於「？」頂端（`R127`）；摘除 `Beta` 轉正前須補齊全 18 語系 UI。
+- **發布狀態**：已完成本機驗收與乾淨提交，**待 GH 發布員統一建倉、推送、啟用 Pages 與投遞 `directory-queue`**（依 `R162` / `R181` 單線解耦）。
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+## 驗收與評審團 2.1 紀錄
+- `node tools/icons.mjs`、`node tools/prepare-preview.mjs`：通過（`v001`、`offline.html` 同步）
+- `node --test tools/verify.mjs`：**20 / 20 通過**（含 `LAW_META`、整數 öre 零尾差守恆、`Date.UTC` 跨年度檢核、雙語回退、`directory-names.json` 全 18 語、離線白名單與 SW 快取隔離）
+- `node ../webapp-kit/tools/stability-lint.mjs . --strict`：**0 error / 0 warning**
+- `node ../webapp-kit/tools/stability-smoke.mjs .`：**8 / 8 關全綠**
+- **評審團 2.1 雙端截圖實測（第 2 輪複驗）**：**93 / 100**（**無 P0 / P1**；`R105` / `R110` / `R099` / `R053` / `R127` / `R130` 全數 Pass；桌機 `1280×800` `headerH=44px`、`shRatio=1.13`，手機 `390×844` `headerH=44px`、`shRatio=1.27 / 1.22`；複驗後另完成 3 項 P2 細節微調並重跑硬防線全綠）
 
-## 預覽編號
+## 法規常數（`LAW_META`）
+- `region`: `'SE'`
+- `taxYear`: `'2025-2026'`
+- `effectiveFrom`: `'2025-01-01'`
+- `reviewDue`: `'2027-01-01'`（系統日 ≥ 2027-01-01 時自動於頂端顯示低調黃色警示條 `#lawReviewBanner`，維持開放試算）
+- `authority`: `'Skatteverket'` (`https://www.skatteverket.se/`)
+- 核心費率：Moms 25% / 12% / 6% / 0%、Momsbefrielse 120 000 SEK（2025-01-01 起）、Egenavgifter 28.97%（減免 10.21%）、Schablonavdrag 25%（減免 10%）、Kommunalskatt 29%–35%（預設 32%）、Statlig inkomstskatt 20% > 643 000 SEK（2026 skiktgräns）。
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+## 18 語系一句話自然簡介草稿（R040）
 
-## 歷史版本
-
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
-
-## 正式站瀏覽統計
-
-- 使用 taione 的 GoatCounter，限定正式站 /se-moms-calc/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
-
-## 共用測試清單
-
-依 webapp-kit 的 publishing.md 把 se-moms-calc 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
-
-## GitHub 公開目錄與頂端驗收
-
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
-
-## 專案狀態
-
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
-
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
-
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+| 語系 | 公開名稱 (`tools/directory-names.json`) | 一句話自然簡介草稿 |
+| --- | --- | --- |
+| `en` | Sweden Moms & Tax Reserve (SE) | Split Swedish Moms (25%/12%/6%) and estimate Enskild Firma Egenavgifter (28.97%) & Schablonavdrag tax reserves offline. |
+| `zh-TW` | 瑞典 Moms 增值稅與自僱留存 (SE) | 離線試算瑞典 Moms（25%/12%/6%）含稅未稅拆分與 Enskild Firma 自僱 28.97% 社保及稅務留存。 |
+| `zh-CN` | 瑞典 Moms 增值税与自雇留存 (SE) | 离线测算瑞典 Moms（25%/12%/6%）含税未税拆分及 Enskild Firma 自雇 28.97% 社保与税务留存。 |
+| `ja` | スウェーデン Moms・個人事業税試算 (SE) | スウェーデンの Moms（25%/12%/6%）税込・税抜計算と個人事業主（Enskild Firma）の税金・社会保険料積立をオフラインで試算。 |
+| `ko` | 스웨덴 Moms 부가세·자영업 세금 계산 (SE) | 스웨덴 Moms(25%/12%/6%) 부가세 분리와 1인 사업자(Enskild Firma) Egenavgifter 28.97% 세금 적립액을 오프라인으로 계산합니다. |
+| `es` | Moms y Autónomos Suecia (SE) | Calcula el IVA sueco (Moms 25%/12%/6%) y estima la reserva fiscal de Enskild Firma (Egenavgifter 28,97%) sin conexión. |
+| `pt` | Moms e Autônomos Suécia (SE) | Calcule o Moms sueco (25%/12%/6%) e estime a reserva fiscal de Enskild Firma (Egenavgifter 28,97%) offline. |
+| `fr` | TVA Moms & Indépendant Suède (SE) | Calculez la TVA suédoise Moms (25%/12%/6%) et estimez les cotisations Enskild Firma (28,97%) hors ligne. |
+| `de` | Schweden Moms & Enskild Firma (SE) | Schwedische Moms (25%/12%/6%) berechnen und Steuerrücklagen für Enskild Firma (Egenavgifter 28,97%) offline abschätzen. |
+| `it` | Moms e Autonomi Svezia (SE) | Calcola l’IVA svedese Moms (25%/12%/6%) e stima la riserva fiscale per Enskild Firma (28,97%) offline. |
+| `ru` | НДС Moms и ИП в Швеции (SE) | Офлайн-расчёт шведского НДС Moms (25%/12%/6%) и налогового резерва для ИП Enskild Firma (28,97%). |
+| `tr` | İsveç Moms KDV ve Şahıs Vergisi (SE) | İsveç Moms (25%/12%/6%) KDV ayrımını ve Enskild Firma (%28,97 Egenavgifter) vergi karşılığını çevrimdışı hesaplayın. |
+| `ar` | ضريبة Moms والعمل الحر السويد (SE) | احسب ضريبة القيمة المضافة السويدية Moms (25%/12%/6%) واحتياطي ضرائب العمل الحر Enskild Firma دون اتصال بالإنترنت. |
+| `hi` | स्वीडन Moms वैट और स्व-रोज़गार कर (SE) | स्वीडन के Moms (25%/12%/6%) विभाजन और Enskild Firma (28.97% Egenavgifter) कर आरक्षित राशि की ऑफ़लाइन गणना करें। |
+| `bn` | সুইডেন Moms ভ্যাট ও স্ব-কর্মসংস্থান কর (SE) | সুইডেনের Moms (25%/12%/6%) বিভাজন এবং Enskild Firma (28.97%) কর সঞ্চয় অফলাইনে হিসাব করুন। |
+| `id` | Moms PPN & Pajak Mandiri Swedia (SE) | Hitung PPN Swedia Moms (25%/12%/6%) dan estimasi cadangan pajak Enskild Firma (28,97%) secara luring. |
+| `vi` | Thuế Moms & Tự doanh Thụy Điển (SE) | Tính tách thuế Moms Thụy Điển (25%/12%/6%) và ước tính dự phòng thuế hộ tự doanh Enskild Firma (28,97%) ngoại tuyến. |
+| `th` | คำนวณภาษี Moms และอาชีพอิสระสวีเดน (SE) | คำนวณแยกภาษี Moms สวีเดน (25%/12%/6%) และประมาณการเงินสำรองภาษี Enskild Firma (28.97%) แบบออฟไลน์ |
