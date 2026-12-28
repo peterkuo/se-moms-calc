@@ -90,9 +90,10 @@
               <span class="region-tag" data-text="regionBadge">Sweden · Skatteverket 2025–2026</span>
             </div>
             <div class="input-box">
-              <input id="amountInput" type="text" size="1" inputmode="decimal" autocomplete="off" value="50 000" dir="ltr" aria-describedby="amountHint">
+              <input id="amountInput" type="text" size="1" inputmode="decimal" autocomplete="off" value="50 000" dir="ltr" aria-describedby="amountHint amountInputError">
               <span class="unit-tag" dir="ltr">SEK</span>
             </div>
+              <small class="amount-error" id="amountInputError" role="alert" hidden></small>
             <p id="amountHint" class="hint-text" data-text="amountHintSingle">Enter a single invoice or project fee</p>
             <div class="preset-row" role="group" aria-label="Quick amounts">
               <button id="preset10k" type="button" class="preset-btn" data-preset="10000" dir="ltr">10k</button>
@@ -138,9 +139,10 @@
             <div class="field-group">
               <label for="expensesInput" class="field-label" data-text="expensesLabel">Deductible costs exkl. moms (SEK)</label>
               <div class="input-box">
-                <input id="expensesInput" type="text" size="1" inputmode="decimal" autocomplete="off" value="0" placeholder="0" dir="ltr">
+                <input id="expensesInput" type="text" size="1" inputmode="decimal" autocomplete="off" value="0" placeholder="0" dir="ltr" aria-describedby="expensesInputError">
                 <span class="unit-tag" dir="ltr">SEK</span>
               </div>
+              <small class="amount-error" id="expensesInputError" role="alert" hidden></small>
             </div>
 
             <div class="field-group">

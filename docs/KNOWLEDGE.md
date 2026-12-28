@@ -39,3 +39,11 @@
 ## 📥 第四層：近期討論收件區（待壓縮）
 
 （目前無未壓縮條目）
+
+## v002 金額驗證
+
+收入、費用只收非負 SEK。先驗整串，負號或不明分隔不得移除後計算。瑞典空格分組及逗號小數可用，單獨 1,250 或 1.250 有歧義，請改填 1250。
+
+```knowledge-links
+{"app":"se-moms-calc","domain":"財務／稅務／法規試算","secondary":["稅務"],"families":["docs/KNOWLEDGE-CALC-FINANCE.md"],"links":[]}
+```

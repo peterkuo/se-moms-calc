@@ -432,3 +432,14 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('signed and malformed kronor do not become positive income', () => {
+  for (const n of ['−1250','-1250','–1250','(1250)','1-250','1,250','1.250','1 25','1e3','',-1,'1000000000.01']) {
+    assert.equal(calc.parseSekToOre(n),null);
+  }
+  for (const n of ['1 250,50 kr','1250.50','1,250.50','1.250,50','1 250,50']) {
+    assert.equal(calc.parseSekToOre(n),125050);
+  }
+  assert.equal(calc.parseSekToOre('0'),0);
+  assert.equal(calc.parseSekToOre('1 000 000 000'),1e11);
+});

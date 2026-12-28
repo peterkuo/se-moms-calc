@@ -41,46 +41,15 @@ function isLawReviewDue(now = new Date(), meta = LAW_META) {
 }
 
 function parseSekToOre(raw) {
-  if (typeof raw === 'number') {
-    if (!Number.isFinite(raw) || raw <= 0) return 0;
-    return Math.min(100000000000, Math.round(raw * 100));
-  }
-  let s = String(raw || '').replace(/[\s\u00a0\u202f_krSEK]/gi, '');
-  if (!s) return 0;
-  s = s.replace(/[^0-9.,]/g, '');
-  if (!s) return 0;
-
-  const hasComma = s.includes(',');
-  const hasDot = s.includes('.');
-  let normalized = s;
-
-  if (hasComma && hasDot) {
-    const lastComma = s.lastIndexOf(',');
-    const lastDot = s.lastIndexOf('.');
-    if (lastComma > lastDot) {
-      normalized = s.replaceAll('.', '').replace(',', '.');
-    } else {
-      normalized = s.replaceAll(',', '');
-    }
-  } else if (hasComma) {
-    const parts = s.split(',');
-    if (parts.length > 2) {
-      normalized = parts.join('');
-    } else if (parts[1].length === 3 && parts[0].length >= 1 && Number(parts[0]) > 0) {
-      normalized = parts.join('');
-    } else {
-      normalized = parts[0] + '.' + parts[1];
-    }
-  } else if (hasDot) {
-    const parts = s.split('.');
-    if (parts.length > 2) {
-      normalized = parts.join('');
-    }
-  }
-
-  const num = Number(normalized);
-  if (!Number.isFinite(num) || num <= 0) return 0;
-  return Math.min(100000000000, Math.round(num * 100));
+  // A sign or an ambiguous grouping must never be dropped from the amount.
+  const text = String(raw ?? '').trim().replace(/^(?:SEK|kr)\s*|\s*(?:SEK|kr)$/i, '')
+    .replace(/[\u00a0\u202f]/g, ' ');
+  const match = /^([0-9]+|[0-9]{1,3}(?: [0-9]{3})+)(?:[,.]([0-9]{1,2}))?$/.exec(text)
+    || /^([0-9]{1,3}(?:,[0-9]{3})+)[.]([0-9]{1,2})$/.exec(text)
+    || /^([0-9]{1,3}(?:[.][0-9]{3})+),([0-9]{1,2})$/.exec(text);
+  if (!match) return null;
+  const ore = Number(match[1].replace(/[ ,.]/g, '')) * 100 + Number((match[2] || '').padEnd(2,'0'));
+  return ore <= 100000000000 ? ore : null;
 }
 
 function formatOre(ore, lang = 'sv', alwaysDecimals = true) {

@@ -47,8 +47,8 @@ function loadState() {
       mode: parsed.mode === 'annual' ? 'annual' : 'single',
       direction: parsed.direction === 'inkl' ? 'inkl' : 'excl',
       vatRate: SE_RULES.momsRates.includes(Number(parsed.vatRate)) ? Number(parsed.vatRate) : 25,
-      amountStr: typeof parsed.amountStr === 'string' ? parsed.amountStr.slice(0, 24) : DEFAULT_STATE.amountStr,
-      expensesStr: typeof parsed.expensesStr === 'string' ? parsed.expensesStr.slice(0, 24) : DEFAULT_STATE.expensesStr,
+      amountStr: typeof parsed.amountStr === 'string' ? parsed.amountStr : DEFAULT_STATE.amountStr,
+      expensesStr: typeof parsed.expensesStr === 'string' ? parsed.expensesStr : DEFAULT_STATE.expensesStr,
       municipalPct: Math.min(35, Math.max(29, Number(parsed.municipalPct) || 32)),
       reducedEgen: Boolean(parsed.reducedEgen),
       applyGrundavdrag: Boolean(parsed.applyGrundavdrag),
@@ -226,6 +226,24 @@ function render() {
 
   const amountOre = parseSekToOre(state.amountStr);
   const expensesOre = parseSekToOre(state.expensesStr);
+  const invalid = amountOre === null || expensesOre === null;
+  for (const [id, ore] of [['amountInput', amountOre], ['expensesInput', expensesOre]]) {
+    const input = el(id);
+    input.setAttribute('aria-invalid', String(ore === null));
+    const hint = el(id + 'Error');
+    hint.hidden = ore !== null;
+    hint.textContent = t.amountError;
+  }
+  el('copySummaryBtn').disabled = el('printBtn').disabled = invalid;
+  if (invalid) {
+    for (const id of ['mqVat','mqReserve','mqNet','heroGrossVal','heroSkattVal','reservePctPill']) {
+      el(id).textContent = '—';
+    }
+    for (const node of document.querySelectorAll('#panelResult [id^="val"]')) node.textContent = '—';
+    el('heroNetOutput').textContent = t.paused;
+    el('lossBanner').hidden = el('annualMeters').hidden = true;
+    return;
+  }
   const res = calculateEnskildFirma({
     mode: state.mode,
     vatRate: state.vatRate,

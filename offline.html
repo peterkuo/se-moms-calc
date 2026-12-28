@@ -849,6 +849,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     scroll-behavior: auto !important;
   }
 }
+
+.amount-error { color:#962715; line-height:1.5 }
+input[aria-invalid="true"] { outline:2px solid #962715 }
 </style>
 </head>
 <body>
@@ -917,9 +920,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
               <span class="region-tag" data-text="regionBadge">Sweden · Skatteverket 2025–2026</span>
             </div>
             <div class="input-box">
-              <input id="amountInput" type="text" size="1" inputmode="decimal" autocomplete="off" value="50 000" dir="ltr" aria-describedby="amountHint">
+              <input id="amountInput" type="text" size="1" inputmode="decimal" autocomplete="off" value="50 000" dir="ltr" aria-describedby="amountHint amountInputError">
               <span class="unit-tag" dir="ltr">SEK</span>
             </div>
+              <small class="amount-error" id="amountInputError" role="alert" hidden></small>
             <p id="amountHint" class="hint-text" data-text="amountHintSingle">Enter a single invoice or project fee</p>
             <div class="preset-row" role="group" aria-label="Quick amounts">
               <button id="preset10k" type="button" class="preset-btn" data-preset="10000" dir="ltr">10k</button>
@@ -965,9 +969,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
             <div class="field-group">
               <label for="expensesInput" class="field-label" data-text="expensesLabel">Deductible costs exkl. moms (SEK)</label>
               <div class="input-box">
-                <input id="expensesInput" type="text" size="1" inputmode="decimal" autocomplete="off" value="0" placeholder="0" dir="ltr">
+                <input id="expensesInput" type="text" size="1" inputmode="decimal" autocomplete="off" value="0" placeholder="0" dir="ltr" aria-describedby="expensesInputError">
                 <span class="unit-tag" dir="ltr">SEK</span>
               </div>
+              <small class="amount-error" id="expensesInputError" role="alert" hidden></small>
             </div>
 
             <div class="field-group">
@@ -1193,7 +1198,7 @@ SOFTWARE.</pre></details>
   </dialog>
   <div id="toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1214,6 +1219,8 @@ const messages = {
     "modeAnnual": "Annual Estimate",
     "amountLabelExcl": "Amount exkl. moms (SEK)",
     "amountLabelInkl": "Amount inkl. moms (SEK)",
+    "amountError": "Enter 0 to 1 000 000 000 SEK with up to two decimals. Example: 1 250.50.",
+    "paused": "Check amounts",
     "amountHintSingle": "Enter a single invoice or project fee",
     "amountHintAnnual": "Enter total yearly turnover (check 120k Moms & 643k state tax)",
     "dirLabel": "VAT direction",
@@ -1321,6 +1328,8 @@ const messages = {
     "modeAnnual": "Årsprognos",
     "amountLabelExcl": "Belopp exkl. moms (SEK)",
     "amountLabelInkl": "Belopp inkl. moms (SEK)",
+    "amountError": "Ange 0 till 1 000 000 000 kr med högst två decimaler, till exempel 1 250,50.",
+    "paused": "Kontrollera beloppen",
     "amountHintSingle": "Ange belopp för en faktura eller ett uppdrag",
     "amountHintAnnual": "Ange total årsomsättning (kontrollerar 120 tkr moms & 643 tkr statlig skatt)",
     "dirLabel": "Beräkningsriktning",
@@ -1472,46 +1481,15 @@ function isLawReviewDue(now = new Date(), meta = LAW_META) {
 }
 
 function parseSekToOre(raw) {
-  if (typeof raw === 'number') {
-    if (!Number.isFinite(raw) || raw <= 0) return 0;
-    return Math.min(100000000000, Math.round(raw * 100));
-  }
-  let s = String(raw || '').replace(/[\s\u00a0\u202f_krSEK]/gi, '');
-  if (!s) return 0;
-  s = s.replace(/[^0-9.,]/g, '');
-  if (!s) return 0;
-
-  const hasComma = s.includes(',');
-  const hasDot = s.includes('.');
-  let normalized = s;
-
-  if (hasComma && hasDot) {
-    const lastComma = s.lastIndexOf(',');
-    const lastDot = s.lastIndexOf('.');
-    if (lastComma > lastDot) {
-      normalized = s.replaceAll('.', '').replace(',', '.');
-    } else {
-      normalized = s.replaceAll(',', '');
-    }
-  } else if (hasComma) {
-    const parts = s.split(',');
-    if (parts.length > 2) {
-      normalized = parts.join('');
-    } else if (parts[1].length === 3 && parts[0].length >= 1 && Number(parts[0]) > 0) {
-      normalized = parts.join('');
-    } else {
-      normalized = parts[0] + '.' + parts[1];
-    }
-  } else if (hasDot) {
-    const parts = s.split('.');
-    if (parts.length > 2) {
-      normalized = parts.join('');
-    }
-  }
-
-  const num = Number(normalized);
-  if (!Number.isFinite(num) || num <= 0) return 0;
-  return Math.min(100000000000, Math.round(num * 100));
+  // A sign or an ambiguous grouping must never be dropped from the amount.
+  const text = String(raw ?? '').trim().replace(/^(?:SEK|kr)\s*|\s*(?:SEK|kr)$/i, '')
+    .replace(/[\u00a0\u202f]/g, ' ');
+  const match = /^([0-9]+|[0-9]{1,3}(?: [0-9]{3})+)(?:[,.]([0-9]{1,2}))?$/.exec(text)
+    || /^([0-9]{1,3}(?:,[0-9]{3})+)[.]([0-9]{1,2})$/.exec(text)
+    || /^([0-9]{1,3}(?:[.][0-9]{3})+),([0-9]{1,2})$/.exec(text);
+  if (!match) return null;
+  const ore = Number(match[1].replace(/[ ,.]/g, '')) * 100 + Number((match[2] || '').padEnd(2,'0'));
+  return ore <= 100000000000 ? ore : null;
 }
 
 function formatOre(ore, lang = 'sv', alwaysDecimals = true) {
@@ -1727,8 +1705,8 @@ function loadState() {
       mode: parsed.mode === 'annual' ? 'annual' : 'single',
       direction: parsed.direction === 'inkl' ? 'inkl' : 'excl',
       vatRate: SE_RULES.momsRates.includes(Number(parsed.vatRate)) ? Number(parsed.vatRate) : 25,
-      amountStr: typeof parsed.amountStr === 'string' ? parsed.amountStr.slice(0, 24) : DEFAULT_STATE.amountStr,
-      expensesStr: typeof parsed.expensesStr === 'string' ? parsed.expensesStr.slice(0, 24) : DEFAULT_STATE.expensesStr,
+      amountStr: typeof parsed.amountStr === 'string' ? parsed.amountStr : DEFAULT_STATE.amountStr,
+      expensesStr: typeof parsed.expensesStr === 'string' ? parsed.expensesStr : DEFAULT_STATE.expensesStr,
       municipalPct: Math.min(35, Math.max(29, Number(parsed.municipalPct) || 32)),
       reducedEgen: Boolean(parsed.reducedEgen),
       applyGrundavdrag: Boolean(parsed.applyGrundavdrag),
@@ -1906,6 +1884,24 @@ function render() {
 
   const amountOre = parseSekToOre(state.amountStr);
   const expensesOre = parseSekToOre(state.expensesStr);
+  const invalid = amountOre === null || expensesOre === null;
+  for (const [id, ore] of [['amountInput', amountOre], ['expensesInput', expensesOre]]) {
+    const input = el(id);
+    input.setAttribute('aria-invalid', String(ore === null));
+    const hint = el(id + 'Error');
+    hint.hidden = ore !== null;
+    hint.textContent = t.amountError;
+  }
+  el('copySummaryBtn').disabled = el('printBtn').disabled = invalid;
+  if (invalid) {
+    for (const id of ['mqVat','mqReserve','mqNet','heroGrossVal','heroSkattVal','reservePctPill']) {
+      el(id).textContent = '—';
+    }
+    for (const node of document.querySelectorAll('#panelResult [id^="val"]')) node.textContent = '—';
+    el('heroNetOutput').textContent = t.paused;
+    el('lossBanner').hidden = el('annualMeters').hidden = true;
+    return;
+  }
   const res = calculateEnskildFirma({
     mode: state.mode,
     vatRate: state.vatRate,
