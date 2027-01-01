@@ -1,0 +1,2208 @@
+<!doctype html>
+<html lang="en" data-region="SE">
+<head>
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Calculate Sweden Moms (25% / 12% / 6%) inclusive or exclusive VAT and Enskild Firma Egenavgifter (28.97%), 25% Schablonavdrag, and tax reserve 100% locally offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SE Moms &amp; Enskild Firma">
+  <meta property="og:description" content="Sweden Moms (25%/12%/6%) VAT split &amp; Enskild Firma Egenavgifter (28.97%) tax reserve calculator. 100% local and offline.">
+  <title>SE Moms &amp; Enskild Firma</title>
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #eceae0;
+  --ink: #222e2a;
+  --ink-muted: #56635e;
+  --accent: #234d5b;
+  --accent-soft: #e6eff2;
+  --accent-ink: #ffffff;
+  --warn: #8a5a19;
+  --warn-bg: #f9eedc;
+  --danger: #942b2b;
+  --danger-bg: #fae9e9;
+  --ok: #255b41;
+  --ok-bg: #e5f1ea;
+  --line: #d8d5c9;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 28px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(20px, 3.2svh, 40px); }
+}
+@media (max-width: 600px) {
+  :root { --top-gap: 10px; }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 14px; }
+}
+
+* { box-sizing: border-box; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media screen {
+  [hidden] { display: none !important; }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right))
+           max(18px, env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+}
+
+main {
+  width: min(100%, 70rem);
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: nowrap;
+  min-height: 44px;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.brand-icon {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.brand strong {
+  font-size: 1.06rem;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.region-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.meta-ver {
+  color: var(--ink-muted);
+  font-size: 0.78rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+  -webkit-user-select: text;
+  pointer-events: auto;
+  white-space: nowrap;
+}
+.byline { opacity: 0.85; }
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--surface-alt);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: filter 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
+}
+
+button:active { filter: brightness(0.93); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+#help {
+  padding: 0 14px;
+  font-weight: 700;
+  flex-shrink: 0;
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.law-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius);
+  background: var(--warn-bg);
+  color: var(--warn);
+  border: 1px solid #e4cb9d;
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+.law-banner svg { flex-shrink: 0; }
+
+.mobile-quick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+}
+
+.mq-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.mq-item span {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mq-item strong {
+  font-size: 0.92rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mq-item.is-accent strong { color: var(--accent); }
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: 14px;
+}
+
+.tabs button {
+  background: transparent;
+  min-height: var(--tap-min);
+  padding: 6px 10px;
+  font-size: 0.94rem;
+  font-weight: 600;
+  border-radius: 10px;
+}
+
+.tabs button[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 3px #00000014;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.panel {
+  display: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+}
+.panel.is-active { display: grid; }
+
+@media (min-width: 860px) {
+  .mobile-quick,
+  .tabs {
+    display: none;
+  }
+  .workspace {
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+    gap: 16px;
+  }
+  .panel {
+    display: grid;
+  }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 11px 14px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.field-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+}
+
+.label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.field-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.region-tag {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.seg-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: 12px;
+}
+
+.seg-btn {
+  background: transparent;
+  min-height: var(--tap-min);
+  padding: 7px 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  border-radius: 9px;
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  border-color: var(--line);
+  box-shadow: 0 1px 2px #00000010;
+}
+
+.input-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0 12px;
+  min-height: 46px;
+}
+.input-box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px #234d5b22;
+}
+
+.input-box input {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  width: 0;
+  flex: 1 1 0%;
+  min-width: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 8px 0;
+}
+
+.unit-tag {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.hint-text {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  line-height: 1.35;
+}
+
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.preset-btn {
+  min-height: 44px;
+  min-width: 48px;
+  padding: 6px 10px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface-alt);
+  border: 1px solid transparent;
+  flex: 1 1 auto;
+}
+.preset-btn:hover { border-color: var(--line); }
+
+.rate-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+@media (max-width: 420px) {
+  .rate-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.rate-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 50px;
+  padding: 6px 6px;
+  background: var(--surface-alt);
+  border: 1px solid transparent;
+  text-align: center;
+}
+.rate-btn strong {
+  font-size: 0.98rem;
+  font-variant-numeric: tabular-nums;
+}
+.rate-btn small {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  line-height: 1.15;
+}
+.rate-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.rate-btn[aria-pressed="true"] small {
+  color: var(--accent);
+}
+
+.two-col-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.two-col-fields .field-group {
+  align-content: space-between;
+}
+@media (max-width: 480px) {
+  .two-col-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.select-box {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 46px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.advanced-box {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.advanced-box summary {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.advanced-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  cursor: pointer;
+  min-height: 44px;
+}
+.check-row:has(input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.check-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+.hint-inline {
+  display: block;
+  color: var(--ink-muted);
+  font-size: 0.78rem;
+  margin-top: 2px;
+}
+
+.input-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 1 1 auto;
+}
+.btn-secondary {
+  background: var(--surface-alt);
+  border-color: var(--line);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 1 1 auto;
+}
+.btn-ghost {
+  background: transparent;
+  border-color: var(--line);
+  font-weight: 600;
+}
+.btn-ghost-danger {
+  background: transparent;
+  border-color: #dfbdbd;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.hero-card {
+  background: linear-gradient(180deg, #fffef9 0%, #f7f5ee 100%);
+  gap: 8px;
+}
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hero-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.pct-pill {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.hero-amount {
+  font-size: clamp(1.65rem, 3.6vw, 2.1rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--accent);
+  line-height: 1.15;
+}
+.hero-sub-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.sub-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.sub-box span {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+.sub-box strong {
+  font-size: 0.98rem;
+}
+
+.card-heading {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.kv-list {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+}
+.kv-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.86rem;
+  padding: 1px 0;
+}
+.kv-row dt {
+  color: var(--ink-muted);
+  min-width: 0;
+}
+.kv-row dd {
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.kv-row.is-subtotal {
+  border-top: 1px dashed var(--line);
+  padding-top: 6px;
+  margin-top: 2px;
+}
+.kv-row.is-subtotal dt { color: var(--ink); font-weight: 600; }
+.kv-row.is-total {
+  border-top: 1px solid var(--line);
+  padding-top: 7px;
+  margin-top: 2px;
+  font-size: 0.95rem;
+}
+.kv-row.is-total dt { color: var(--ink); font-weight: 700; }
+.kv-row.is-total dd { font-weight: 700; }
+
+.num { font-variant-numeric: tabular-nums; }
+.accent-ink { color: var(--accent); }
+.warn-ink { color: var(--warn); }
+
+.loss-note {
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 0.82rem;
+}
+
+.meters-wrap {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.meter-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.meter-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+.meter-track {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  overflow: hidden;
+}
+.meter-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  transition: width 0.18s ease, background-color 0.18s ease;
+}
+.meter-fill.is-warn { background: var(--warn); }
+.meter-fill.is-ok { background: var(--ok); }
+.meter-status {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.disclaimer-box,
+.help-disclaimer {
+  background: var(--surface-alt);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+.disclaimer-box strong,
+.help-disclaimer strong {
+  display: block;
+  color: var(--ink);
+  margin-bottom: 3px;
+}
+.disclaimer-box p,
+.help-disclaimer p { margin: 0; }
+.help-disclaimer { margin-top: 0.75rem; }
+
+/* Dialog & Help modal (template contract) */
+dialog {
+  color: inherit;
+  width: min(92vw, 29rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: #fffef9;
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d; }
+dialog form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+h2 { margin: 0; }
+h3 { margin-bottom: 0.25rem; }
+p { margin-top: 0.25rem; }
+.lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 0.75rem;
+}
+.lang-row label { font-weight: 600; flex: 0 0 auto; }
+.lang-row #language { flex: 1 1 auto; min-width: min(7.4rem, 100%); max-width: 100%; }
+#share { display: block; width: 100%; margin-top: 0.75rem; background: var(--surface-alt); overflow-wrap: anywhere; }
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none; overflow-wrap: anywhere; }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: 0.92rem; }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; }
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#update[hidden] { display: none; }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--surface-alt); overflow-wrap: anywhere; margin-top: 0.75rem; }
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.94rem; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.94rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--ink-muted); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--surface-alt); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#pastVersions a:active { opacity: 0.72; }
+
+#toast {
+  display: none;
+  position: fixed;
+  inset: max(14px, env(safe-area-inset-top, 0px)) auto auto 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  max-width: min(92vw, 24rem);
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+#toast:popover-open, #toast.show { display: block; opacity: 1; }
+
+.print-only { display: none; }
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body {
+    padding: 0;
+    background: #ffffff;
+    color: #000000;
+    display: block;
+  }
+  main { width: 100%; display: block; }
+  .topbar,
+  .mobile-quick,
+  .tabs,
+  #panelInput,
+  .result-actions,
+  dialog,
+  #toast {
+    display: none !important;
+  }
+  .workspace { display: block; }
+  #panelResult { display: grid !important; gap: 12px; }
+  .print-only { display: block; }
+  .print-head {
+    border-bottom: 2px solid #222;
+    padding-bottom: 8px;
+    margin-bottom: 6px;
+  }
+  .print-head h1 { margin: 0 0 4px; font-size: 16pt; }
+  .print-head p { margin: 0; font-size: 9.5pt; color: #444; }
+  .card {
+    background: #ffffff;
+    border: 1px solid #bbb;
+    break-inside: avoid;
+  }
+  .disclaimer-box {
+    background: #f5f5f5;
+    border: 1px solid #ccc;
+    color: #333;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.amount-error { color:#962715; line-height:1.5 }
+input[aria-invalid="true"] { outline:2px solid #962715 }
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-row">
+          <svg class="brand-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="3" width="16" height="18" rx="2.5"></rect>
+            <line x1="8" y1="8" x2="16" y2="8"></line>
+            <line x1="8" y1="12.5" x2="13" y2="12.5"></line>
+            <line x1="8" y1="16.5" x2="11" y2="16.5"></line>
+            <circle cx="15" cy="15.5" r="1.5"></circle>
+          </svg>
+          <strong data-text="appTitle">SE Moms &amp; Enskild Firma</strong>
+          <span class="region-pill" dir="ltr">SE</span>
+        </span>
+        <small class="meta-ver" dir="ltr"><span id="version"></span> · Beta <span class="byline">by TaiOne</span></small>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div id="lawReviewBanner" class="law-banner" role="status" hidden>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 9v4"></path>
+        <path d="M12 17h.01"></path>
+        <path d="M10.3 3.6L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.6a2 2 0 0 0-3.4 0z"></path>
+      </svg>
+      <span data-text="lawReviewWarning">2025–2026 Skatteverket rates are shown (review due passed). Verify current-year thresholds at skatteverket.se before filing.</span>
+    </div>
+
+    <div id="mobileQuickBar" class="mobile-quick" aria-live="polite">
+      <div class="mq-item">
+        <span data-text="quickVatLabel">Moms</span>
+        <strong id="mqVat" class="num" dir="ltr">0 kr</strong>
+      </div>
+      <div class="mq-item">
+        <span data-text="quickReserveLabel">Tax reserve</span>
+        <strong id="mqReserve" class="num" dir="ltr">0 kr</strong>
+      </div>
+      <div class="mq-item is-accent">
+        <span data-text="quickNetLabel">Net kept</span>
+        <strong id="mqNet" class="num" dir="ltr">0 kr</strong>
+      </div>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button id="tabCalc" type="button" role="tab" aria-selected="true" aria-controls="panelInput" data-text="tabCalc">Calculate</button>
+      <button id="tabSummary" type="button" role="tab" aria-selected="false" aria-controls="panelResult" data-text="tabSummary">Summary &amp; A4</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="panelInput" class="panel is-active" aria-labelledby="tabCalc">
+        <div class="card controls-card">
+          <div class="field-group">
+            <span class="field-label" data-text="modeLabel">Calculation scope</span>
+            <div class="seg-row" role="group" aria-label="Calculation scope">
+              <button id="modeSingle" type="button" class="seg-btn" aria-pressed="true" data-text="modeSingle">Invoice / Project</button>
+              <button id="modeAnnual" type="button" class="seg-btn" aria-pressed="false" data-text="modeAnnual">Annual Estimate</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="label-row">
+              <label id="amountLabel" for="amountInput" class="field-label" data-text="amountLabelExcl">Amount exkl. moms (SEK)</label>
+              <span class="region-tag" data-text="regionBadge">Sweden · Skatteverket 2025–2026</span>
+            </div>
+            <div class="input-box">
+              <input id="amountInput" type="text" size="1" inputmode="decimal" autocomplete="off" value="50 000" dir="ltr" aria-describedby="amountHint amountInputError">
+              <span class="unit-tag" dir="ltr">SEK</span>
+            </div>
+              <small class="amount-error" id="amountInputError" role="alert" hidden></small>
+            <p id="amountHint" class="hint-text" data-text="amountHintSingle">Enter a single invoice or project fee</p>
+            <div class="preset-row" role="group" aria-label="Quick amounts">
+              <button id="preset10k" type="button" class="preset-btn" data-preset="10000" dir="ltr">10k</button>
+              <button id="preset25k" type="button" class="preset-btn" data-preset="25000" dir="ltr">25k</button>
+              <button id="preset50k" type="button" class="preset-btn" data-preset="50000" dir="ltr">50k</button>
+              <button id="preset100k" type="button" class="preset-btn" data-preset="100000" dir="ltr">100k</button>
+              <button id="preset500k" type="button" class="preset-btn" data-preset="500000" dir="ltr">500k</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label" data-text="dirLabel">VAT direction</span>
+            <div class="seg-row" role="group" aria-label="VAT direction">
+              <button id="dirExcl" type="button" class="seg-btn" aria-pressed="true" data-text="dirExcl">Exkl. → Inkl. (+Moms)</button>
+              <button id="dirInkl" type="button" class="seg-btn" aria-pressed="false" data-text="dirInkl">Inkl. → Exkl. (Split)</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label" data-text="vatRateLabel">Moms rate</span>
+            <div class="rate-grid" role="group" aria-label="Moms rate">
+              <button id="rate25" type="button" class="rate-btn" data-rate="25" aria-pressed="true">
+                <strong dir="ltr">25%</strong>
+                <small data-text="vat25Sub">Standard</small>
+              </button>
+              <button id="rate12" type="button" class="rate-btn" data-rate="12" aria-pressed="false">
+                <strong dir="ltr">12%</strong>
+                <small data-text="vat12Sub">Hotel / Rest.</small>
+              </button>
+              <button id="rate6" type="button" class="rate-btn" data-rate="6" aria-pressed="false">
+                <strong dir="ltr">6%</strong>
+                <small data-text="vat6Sub">Books / Food*</small>
+              </button>
+              <button id="rate0" type="button" class="rate-btn" data-rate="0" aria-pressed="false">
+                <strong dir="ltr">0%</strong>
+                <small data-text="vat0Sub">Exempt ≤120k</small>
+              </button>
+            </div>
+            <p class="hint-text" data-text="vatFoodNote">*From Apr 1, 2026 food VAT moves to 6%; restaurant/catering stays 12%.</p>
+          </div>
+
+          <div class="two-col-fields">
+            <div class="field-group">
+              <label for="expensesInput" class="field-label" data-text="expensesLabel">Deductible costs exkl. moms (SEK)</label>
+              <div class="input-box">
+                <input id="expensesInput" type="text" size="1" inputmode="decimal" autocomplete="off" value="0" placeholder="0" dir="ltr" aria-describedby="expensesInputError">
+                <span class="unit-tag" dir="ltr">SEK</span>
+              </div>
+              <small class="amount-error" id="expensesInputError" role="alert" hidden></small>
+            </div>
+
+            <div class="field-group">
+              <label for="municipalSelect" class="field-label" data-text="municipalLabel">Municipal tax (Kommunalskatt)</label>
+              <select id="municipalSelect" class="select-box" dir="ltr">
+                <option value="29">29%</option>
+                <option value="30">30%</option>
+                <option value="31">31%</option>
+                <option value="32" selected>32% (Avg.)</option>
+                <option value="33">33%</option>
+                <option value="34">34%</option>
+                <option value="35">35%</option>
+              </select>
+            </div>
+          </div>
+
+          <details id="advancedOptions" class="advanced-box">
+            <summary data-text="advancedSummary">Exceptions &amp; deduction options</summary>
+            <div class="advanced-body">
+              <label class="check-row">
+                <input id="egenReducedToggle" type="checkbox">
+                <span data-text="egenReducedLabel">Reduced Egenavgifter 10.21% (Ålderspensionär / born ≤1958)</span>
+              </label>
+              <label class="check-row">
+                <input id="grundavdragToggle" type="checkbox">
+                <span>
+                  <span data-text="grundavdragLabel">Include estimated Grundavdrag (Annual mode only)</span>
+                  <small class="hint-inline" data-text="grundavdragHint">Off by default for a conservative per-invoice reserve.</small>
+                </span>
+              </label>
+            </div>
+          </details>
+
+          <div class="input-actions">
+            <button id="loadSampleBtn" type="button" class="btn-secondary" data-text="loadSample">Load sample</button>
+            <button id="resetBtn" type="button" class="btn-ghost-danger" data-text="resetBtn">Reset</button>
+            <button id="undoBtn" type="button" class="btn-ghost" data-text="undoBtn" disabled>Undo</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="panelResult" class="panel" aria-labelledby="tabSummary" aria-live="polite">
+        <div class="print-only print-head">
+          <h1 data-text="printHeader">Sweden Moms &amp; Enskild Firma Estimate</h1>
+          <p id="printMeta" dir="ltr"></p>
+        </div>
+
+        <div class="card hero-card">
+          <div class="hero-top">
+            <span class="hero-title" data-text="heroNetTitle">Estimated Net Kept (Kvar efter skatt)</span>
+            <span id="reservePctPill" class="pct-pill num" dir="ltr">0%</span>
+          </div>
+          <output id="heroNetOutput" class="hero-amount num" dir="ltr">0,00 kr</output>
+          <div class="hero-sub-grid">
+            <div class="sub-box">
+              <span data-text="heroGrossSub">Customer invoice inkl. moms</span>
+              <strong id="heroGrossVal" class="num" dir="ltr">0,00 kr</strong>
+            </div>
+            <div class="sub-box">
+              <span data-text="heroSetAside">Set aside for Skatteverket</span>
+              <strong id="heroSkattVal" class="num warn-ink" dir="ltr">0,00 kr</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card breakdown-card">
+          <h2 class="card-heading" data-text="momsCardTitle">Moms Split (Mervärdesskatt)</h2>
+          <dl class="kv-list">
+            <div class="kv-row">
+              <dt data-text="rowExclMoms">Net revenue (Exkl. moms)</dt>
+              <dd id="valExclMoms" class="num" dir="ltr">0,00 kr</dd>
+            </div>
+            <div class="kv-row">
+              <dt id="labelMomsRow">Moms (25%)</dt>
+              <dd id="valMoms" class="num" dir="ltr">0,00 kr</dd>
+            </div>
+            <div class="kv-row is-total">
+              <dt data-text="rowInklMoms">Total (Inkl. moms)</dt>
+              <dd id="valInklMoms" class="num" dir="ltr">0,00 kr</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="card breakdown-card">
+          <h2 class="card-heading" data-text="taxCardTitle">Enskild Firma Reserve (NE-bilaga)</h2>
+          <p id="lossBanner" class="loss-note" data-text="lossNote" hidden>Costs exceed net revenue — no profit tax reserve estimated.</p>
+          <dl class="kv-list">
+            <div class="kv-row">
+              <dt data-text="rowExpenses">Deductible costs (Exkl. moms)</dt>
+              <dd id="valExpenses" class="num" dir="ltr">0,00 kr</dd>
+            </div>
+            <div class="kv-row">
+              <dt data-text="rowProfitPre">Profit before schablonavdrag</dt>
+              <dd id="valProfitPre" class="num" dir="ltr">0,00 kr</dd>
+            </div>
+            <div class="kv-row">
+              <dt id="labelSchablonRow">Schablonavdrag (25%)</dt>
+              <dd id="valSchablon" class="num" dir="ltr">−0,00 kr</dd>
+            </div>
+            <div class="kv-row">
+              <dt data-text="rowProfitAfter">Taxable base (efter schablonavdrag)</dt>
+              <dd id="valProfitAfter" class="num" dir="ltr">0,00 kr</dd>
+            </div>
+            <div class="kv-row">
+              <dt id="labelEgenRow">Egenavgifter (28.97%)</dt>
+              <dd id="valEgen" class="num" dir="ltr">0,00 kr</dd>
+            </div>
+            <div id="rowGrundavdragWrap" class="kv-row" hidden>
+              <dt data-text="rowGrundavdrag">Estimated Grundavdrag</dt>
+              <dd id="valGrundavdrag" class="num" dir="ltr">−0,00 kr</dd>
+            </div>
+            <div class="kv-row">
+              <dt id="labelMunicipalRow">Municipal tax (32%)</dt>
+              <dd id="valMunicipal" class="num" dir="ltr">0,00 kr</dd>
+            </div>
+            <div id="rowStateTaxWrap" class="kv-row" hidden>
+              <dt data-text="rowStateTax">State income tax (20% &gt; 643 000 kr)</dt>
+              <dd id="valStateTax" class="num" dir="ltr">0,00 kr</dd>
+            </div>
+            <div class="kv-row is-subtotal">
+              <dt data-text="rowTotalReserve">Total tax &amp; social reserve</dt>
+              <dd id="valTotalReserve" class="num" dir="ltr">0,00 kr</dd>
+            </div>
+            <div class="kv-row is-subtotal">
+              <dt data-text="rowTotalSkatt">Total to set aside (Moms + Tax)</dt>
+              <dd id="valTotalSkatt" class="num warn-ink" dir="ltr">0,00 kr</dd>
+            </div>
+            <div class="kv-row is-total">
+              <dt data-text="rowNetKept">Estimated net kept</dt>
+              <dd id="valNetKept" class="num accent-ink" dir="ltr">0,00 kr</dd>
+            </div>
+          </dl>
+
+          <div id="annualMeters" class="meters-wrap" hidden>
+            <div class="meter-block">
+              <div class="meter-head">
+                <span data-text="momsMeterLabel">Moms exemption limit (120 000 kr / yr)</span>
+                <strong id="momsMeterVal" class="num" dir="ltr">0%</strong>
+              </div>
+              <div class="meter-track"><div id="momsMeterBar" class="meter-fill"></div></div>
+              <p id="momsMeterStatus" class="meter-status"></p>
+            </div>
+            <div class="meter-block">
+              <div class="meter-head">
+                <span data-text="stateMeterLabel">State tax threshold (643 000 kr taxable, 2026)</span>
+                <strong id="stateMeterVal" class="num" dir="ltr">0%</strong>
+              </div>
+              <div class="meter-track"><div id="stateMeterBar" class="meter-fill"></div></div>
+              <p id="stateMeterStatus" class="meter-status"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button id="copySummaryBtn" type="button" class="btn-primary">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span data-text="copySummary">Copy summary</span>
+          </button>
+          <button id="printBtn" type="button" class="btn-secondary">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9V2h12v7"></path>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            <span data-text="printA4">Print / A4</span>
+          </button>
+        </div>
+
+        <aside id="resultDisclaimer" class="disclaimer-box">
+          <strong data-text="disclaimerTitle">Calculation Notice (SE)</strong>
+          <p data-text="disclaimerBody">For local estimation reference only — not formal tax or legal advice. Based on Skatteverket 2025–2026 rules (Egenavgifter 28.97%, 25% Schablonavdrag, 120 000 kr Moms threshold, 643 000 kr skiktgräns). Runs 100% locally in your browser with zero uploads.</p>
+        </aside>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <div class="lang-row">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+    <button id="share" type="button" data-text="share">Share</button>
+    <div id="helpDisclaimer" class="help-disclaimer">
+      <strong data-text="disclaimerTitle">Calculation Notice (SE)</strong>
+      <p data-text="disclaimerBody"></p>
+    </div>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=se-moms-calc&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+<script>
+const RELEASE = 'v002';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "SE Moms & Enskild Firma",
+    "regionBadge": "Sweden · Skatteverket 2025–2026",
+    "lawReviewWarning": "2025–2026 Skatteverket rates are shown (review due passed). Verify current-year thresholds at skatteverket.se before filing.",
+    "tabCalc": "Calculate",
+    "tabSummary": "Summary & A4",
+    "quickVatLabel": "Moms",
+    "quickReserveLabel": "Tax reserve",
+    "quickNetLabel": "Net kept",
+    "modeLabel": "Calculation scope",
+    "modeSingle": "Invoice / Project",
+    "modeAnnual": "Annual Estimate",
+    "amountLabelExcl": "Amount exkl. moms (SEK)",
+    "amountLabelInkl": "Amount inkl. moms (SEK)",
+    "amountError": "Enter 0 to 1 000 000 000 SEK with up to two decimals. Example: 1 250.50.",
+    "paused": "Check amounts",
+    "amountHintSingle": "Enter a single invoice or project fee",
+    "amountHintAnnual": "Enter total yearly turnover (check 120k Moms & 643k state tax)",
+    "dirLabel": "VAT direction",
+    "dirExcl": "Exkl. → Inkl. (+Moms)",
+    "dirInkl": "Inkl. → Exkl. (Split)",
+    "vatRateLabel": "Moms rate",
+    "vat25Sub": "Standard",
+    "vat12Sub": "Hotel / Rest.",
+    "vat6Sub": "Books / Food*",
+    "vat0Sub": "Exempt ≤120k",
+    "vatFoodNote": "*From Apr 1, 2026 food VAT moves to 6%; restaurant/catering stays 12%.",
+    "expensesLabel": "Deductible costs exkl. moms (SEK)",
+    "expensesPlaceholder": "0",
+    "municipalLabel": "Municipal tax (Kommunalskatt)",
+    "advancedSummary": "Exceptions & deduction options",
+    "egenReducedLabel": "Reduced Egenavgifter 10.21% (Ålderspensionär / born ≤1958)",
+    "grundavdragLabel": "Include estimated Grundavdrag (Annual mode only)",
+    "grundavdragHint": "Off by default for a conservative per-invoice reserve.",
+    "loadSample": "Load sample",
+    "resetBtn": "Reset",
+    "undoBtn": "Undo",
+    "toastSample": "Loaded sample consulting invoice",
+    "toastReset": "Inputs cleared — use Undo to restore",
+    "toastUndo": "Restored previous inputs",
+    "toastCopied": "Summary copied to clipboard",
+    "toastCopyFail": "Unable to copy summary",
+    "heroNetTitle": "Estimated Net Kept (Kvar efter skatt)",
+    "heroGrossSub": "Customer invoice inkl. moms",
+    "heroSetAside": "Set aside for Skatteverket",
+    "heroReservePct": "tax & social",
+    "momsCardTitle": "Moms Split (Mervärdesskatt)",
+    "rowExclMoms": "Net revenue (Exkl. moms)",
+    "rowMoms": "Moms",
+    "rowInklMoms": "Total (Inkl. moms)",
+    "taxCardTitle": "Enskild Firma Reserve (NE-bilaga)",
+    "rowExpenses": "Deductible costs (Exkl. moms)",
+    "rowProfitPre": "Profit before schablonavdrag",
+    "rowSchablon": "Schablonavdrag",
+    "rowProfitAfter": "Taxable base (efter schablonavdrag)",
+    "rowEgenavgifter": "Egenavgifter",
+    "rowGrundavdrag": "Estimated Grundavdrag",
+    "rowMunicipal": "Municipal tax",
+    "rowStateTax": "State income tax (20% > 643 000 kr)",
+    "rowTotalReserve": "Total tax & social reserve",
+    "rowTotalSkatt": "Total to set aside (Moms + Tax)",
+    "rowNetKept": "Estimated net kept",
+    "momsMeterLabel": "Moms exemption limit (120 000 kr / yr)",
+    "momsMeterUnder": "Under 120 000 kr — eligible for Momsbefrielse",
+    "momsMeterOver": "Above 120 000 kr — Moms registration required",
+    "stateMeterLabel": "State tax threshold (643 000 kr taxable, 2026)",
+    "stateMeterUnder": "Below skiktgräns (0% state tax)",
+    "stateMeterOver": "Above skiktgräns (+20% on excess)",
+    "lossNote": "Costs exceed net revenue — no profit tax reserve estimated.",
+    "copySummary": "Copy summary",
+    "printA4": "Print / A4",
+    "printHeader": "Sweden Moms & Enskild Firma Estimate",
+    "disclaimerTitle": "Calculation Notice (SE)",
+    "disclaimerBody": "For local estimation reference only — not formal tax or legal advice. Based on Skatteverket 2025–2026 rules (Egenavgifter 28.97%, 25% Schablonavdrag, 120 000 kr Moms threshold, 643 000 kr skiktgräns). Runs 100% locally in your browser with zero uploads.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "share": "Share",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "sv": {
+    "name": "Svenska",
+    "appTitle": "SE Moms & Enskild Firma",
+    "regionBadge": "Sverige · Skatteverket 2025–2026",
+    "lawReviewWarning": "Regler för 2025–2026 visas (översynsdatum passerat). Kontrollera aktuella satser hos skatteverket.se före deklaration.",
+    "tabCalc": "Beräkna",
+    "tabSummary": "Sammanställning",
+    "quickVatLabel": "Moms",
+    "quickReserveLabel": "Skattereserv",
+    "quickNetLabel": "Kvar netto",
+    "modeLabel": "Beräkningsläge",
+    "modeSingle": "Enstaka faktura",
+    "modeAnnual": "Årsprognos",
+    "amountLabelExcl": "Belopp exkl. moms (SEK)",
+    "amountLabelInkl": "Belopp inkl. moms (SEK)",
+    "amountError": "Ange 0 till 1 000 000 000 kr med högst två decimaler, till exempel 1 250,50.",
+    "paused": "Kontrollera beloppen",
+    "amountHintSingle": "Ange belopp för en faktura eller ett uppdrag",
+    "amountHintAnnual": "Ange total årsomsättning (kontrollerar 120 tkr moms & 643 tkr statlig skatt)",
+    "dirLabel": "Beräkningsriktning",
+    "dirExcl": "Exkl. → Inkl. (+Moms)",
+    "dirInkl": "Inkl. → Exkl. (Dra\u00a0av)",
+    "vatRateLabel": "Momssats",
+    "vat25Sub": "Standard",
+    "vat12Sub": "Restaurang / Hotell",
+    "vat6Sub": "Böcker / Livsmedel*",
+    "vat0Sub": "Befriad ≤120 tkr",
+    "vatFoodNote": "*Från 1 april 2026 sänks livsmedelsmomsen till 6 %; restaurang stannar på 12 %.",
+    "expensesLabel": "Avdragsgilla kostnader exkl. moms (SEK)",
+    "expensesPlaceholder": "0",
+    "municipalLabel": "Kommunalskatt",
+    "advancedSummary": "Undantag & grundavdrag",
+    "egenReducedLabel": "Lägre egenavgifter 10,21 % (Ålderspensionär / född ≤1958)",
+    "grundavdragLabel": "Räkna med schabloniserat grundavdrag (endast Årsprognos)",
+    "grundavdragHint": "Av som standard för en försiktig skattereserv per faktura.",
+    "loadSample": "Ladda exempel",
+    "resetBtn": "Rensa",
+    "undoBtn": "Ångra",
+    "toastSample": "Exempelfaktura laddad",
+    "toastReset": "Fält rensade — tryck Ångra för att återställa",
+    "toastUndo": "Tidigare värden återställda",
+    "toastCopied": "Sammanställning kopierad",
+    "toastCopyFail": "Kunde inte kopiera texten",
+    "heroNetTitle": "Beräknat kvar efter skatt",
+    "heroGrossSub": "Fakturabelopp inkl. moms",
+    "heroSetAside": "Sätt undan till Skatteverket",
+    "heroReservePct": "skatt & avgift",
+    "momsCardTitle": "Momsuppdelning",
+    "rowExclMoms": "Nettoomsättning (Exkl. moms)",
+    "rowMoms": "Moms",
+    "rowInklMoms": "Totalt (Inkl. moms)",
+    "taxCardTitle": "Skattereserv Enskild Firma (NE-bilaga)",
+    "rowExpenses": "Avdragsgilla kostnader (Exkl. moms)",
+    "rowProfitPre": "Överskott före schablonavdrag",
+    "rowSchablon": "Schablonavdrag",
+    "rowProfitAfter": "Underlag (efter schablonavdrag)",
+    "rowEgenavgifter": "Egenavgifter",
+    "rowGrundavdrag": "Beräknat grundavdrag",
+    "rowMunicipal": "Kommunalskatt",
+    "rowStateTax": "Statlig inkomstskatt (20 % > 643 000 kr)",
+    "rowTotalReserve": "Total skatt- & avgiftsreserv",
+    "rowTotalSkatt": "Totalt att spara (Moms + Skatter)",
+    "rowNetKept": "Beräknat kvar i fickan",
+    "momsMeterLabel": "Omsättningsgräns för moms (120 000 kr / år)",
+    "momsMeterUnder": "Under 120 000 kr — kan välja momsbefrielse",
+    "momsMeterOver": "Över 120 000 kr — momsregistrering krävs",
+    "stateMeterLabel": "Skiktgräns statlig skatt (643 000 kr, 2026)",
+    "stateMeterUnder": "Under skiktgränsen (0 % statlig skatt)",
+    "stateMeterOver": "Över skiktgränsen (+20 % på överskjutande del)",
+    "lossNote": "Kostnaderna överstiger intäkten — ingen vinstskatt reserveras.",
+    "copySummary": "Kopiera uträkning",
+    "printA4": "Skriv ut / A4",
+    "printHeader": "Beräkning Moms & Enskild Firma (Sverige)",
+    "disclaimerTitle": "Ansvarsfriskrivning (SE)",
+    "disclaimerBody": "Endast för lokal beräkning och planering — utgör inte formell skatte- eller juridisk rådgivning. Baserad på Skatteverkets regler 2025–2026 (egenavgifter 28,97 %, 25 % schablonavdrag, 120 000 kr momsgräns, 643 000 kr skiktgräns). Körs 100 % lokalt utan uppladdning.",
+    "pastTitle": "Versionshistorik",
+    "pastCurrent": "Aktuell version",
+    "pastHint": "Öppna en fast version i en ny flik med egna inställningar, eller ladda ner HTML-filen. Nuvarande app påverkas inte.",
+    "openPast": "Öppna",
+    "savePast": "Ladda ner",
+    "pastAll": "Visa alla versioner",
+    "pastLoading": "Laddar…",
+    "pastEmpty": "Inga tidigare versioner tillgängliga.",
+    "pastUnavailable": "Anslut till internet och öppna versionshistoriken igen.",
+    "language": "Språk",
+    "auto": "Automatiskt",
+    "help": "Hjälp",
+    "close": "Stäng",
+    "installApple": "I Safari: tryck Dela → Lägg till på hemskärmen → Lägg till.",
+    "installAndroid": "I Chrome: öppna menyn ⋮ och välj Installera eller Lägg till på startskärmen.",
+    "download": "Ladda ner offline-HTML",
+    "browserUpdates": "Webbläsaren söker efter uppdateringar när du öppnar sidan.",
+    "updates": "För att uppdatera installerad app: välj ”Sök efter uppdateringar och installera”. Den nya versionen aktiveras vid nästa start.",
+    "downloadHelp": "Spara nuvarande version som en fristående HTML-fil. Den uppdaterar inte den installerade appen.",
+    "fixedVersion": "Den sparade HTML-filen uppdaterar sig aldrig automatiskt. Ladda ner på nytt för nyare version.",
+    "author": "TaiOne låter som Taiwan. Om de här små verktygen gör vardagen lite enklare hoppas jag att Taiwan kommer lite närmare hjärtat.",
+    "feedback": "Rapportera fel / förslag / önskemål",
+    "moreApps": "Fler appar av TaiOne ↗",
+    "moreAppsAria": "Fler appar av TaiOne (öppnas i ny flik)",
+    "share": "Dela",
+    "shareCopied": "Länk kopierad.",
+    "shareFailed": "Kunde inte dela eller kopiera länken.",
+    "clear": "Rensa",
+    "checkUpdate": "Sök efter uppdateringar och installera",
+    "checking": "Söker…",
+    "latest": "Redan uppdaterad.",
+    "updated": "Uppdatering sparad. Aktiveras nästa gång du öppnar appen.",
+    "updateFailed": "Uppdatering misslyckades. Försök igen online."
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Sweden (SE) Moms & Enskild Firma Tax Rules (Skatteverket 2025-2026)
+const LAW_META = {
+  region: 'SE',
+  taxYear: '2025-2026',
+  effectiveFrom: '2025-01-01',
+  reviewDue: '2027-01-01',
+  authority: 'Skatteverket',
+  officialUrl: 'https://www.skatteverket.se/'
+};
+
+const SE_RULES = Object.freeze({
+  momsRates: Object.freeze([25, 12, 6, 0]),
+  momsThresholdOre: 12000000,       // 120 000 SEK (from 2025-01-01)
+  egenavgifterFullBp: 2897,         // 28.97% active business (<66 yrs)
+  egenavgifterReducedBp: 1021,      // 10.21% ålderspensionär / born <=1958
+  schablonFullPct: 25,              // 25% standard deduction on full egenavgifter
+  schablonReducedPct: 10,           // 10% standard deduction on reduced 10.21%
+  defaultMunicipalBp: 3200,         // ~32.00% average kommunalskatt
+  statligSkiktgrans2025Ore: 62580000,
+  statligSkiktgrans2026Ore: 64300000, // 643 000 SEK taxable income (2026)
+  statligRatePct: 20,               // 20% state income tax above skiktgräns
+  grundavdragMinOre: 1730000,       // Simplified 2026 grundavdrag estimate (~17 300 kr floor)
+  grundavdragMaxOre: 4450000        // Simplified 2026 grundavdrag peak (~44 500 kr)
+});
+
+function parseIsoDateUtc(isoDate) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || '').trim());
+  if (!m) return NaN;
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+function isLawReviewDue(now = new Date(), meta = LAW_META) {
+  const dueMs = parseIsoDateUtc(meta && meta.reviewDue);
+  if (!Number.isFinite(dueMs)) return false;
+  const d = now instanceof Date ? now : new Date(now);
+  if (Number.isNaN(d.getTime())) return false;
+  const todayUtc = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  return todayUtc >= dueMs;
+}
+
+function parseSekToOre(raw) {
+  // A sign or an ambiguous grouping must never be dropped from the amount.
+  const text = String(raw ?? '').trim().replace(/^(?:SEK|kr)\s*|\s*(?:SEK|kr)$/i, '')
+    .replace(/[\u00a0\u202f]/g, ' ');
+  const match = /^([0-9]+|[0-9]{1,3}(?: [0-9]{3})+)(?:[,.]([0-9]{1,2}))?$/.exec(text)
+    || /^([0-9]{1,3}(?:,[0-9]{3})+)[.]([0-9]{1,2})$/.exec(text)
+    || /^([0-9]{1,3}(?:[.][0-9]{3})+),([0-9]{1,2})$/.exec(text);
+  if (!match) return null;
+  const ore = Number(match[1].replace(/[ ,.]/g, '')) * 100 + Number((match[2] || '').padEnd(2,'0'));
+  return ore <= 100000000000 ? ore : null;
+}
+
+function formatOre(ore, lang = 'sv', alwaysDecimals = true) {
+  const safeOre = Number.isFinite(ore) ? Math.round(ore) : 0;
+  const sign = safeOre < 0 ? '−' : '';
+  const abs = Math.abs(safeOre);
+  const kronor = Math.floor(abs / 100);
+  const oren = abs % 100;
+  const sep = lang === 'en' ? ',' : '\u00a0';
+  const dec = lang === 'en' ? '.' : ',';
+  const intStr = String(kronor).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+  if (!alwaysDecimals && oren === 0) return `${sign}${intStr} kr`;
+  return `${sign}${intStr}${dec}${String(oren).padStart(2, '0')} kr`;
+}
+
+function formatCompactOre(ore, lang = 'sv') {
+  const safeOre = Number.isFinite(ore) ? Math.round(ore) : 0;
+  const sign = safeOre < 0 ? '−' : '';
+  const abs = Math.abs(safeOre);
+  const kronor = Math.round(abs / 100);
+  const sep = lang === 'en' ? ',' : '\u00a0';
+  const intStr = String(kronor).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+  return `${sign}${intStr} kr`;
+}
+
+function splitMoms(amountOre, vatRatePct, direction = 'excl') {
+  const cleanAmount = Math.max(0, Math.round(Number(amountOre) || 0));
+  const rate = SE_RULES.momsRates.includes(Number(vatRatePct)) ? Number(vatRatePct) : 25;
+
+  if (rate === 0) {
+    return {
+      ratePct: 0,
+      direction: direction === 'inkl' ? 'inkl' : 'excl',
+      netOre: cleanAmount,
+      vatOre: 0,
+      grossOre: cleanAmount
+    };
+  }
+
+  if (direction === 'inkl') {
+    const grossOre = cleanAmount;
+    const netOre = Math.round((grossOre * 100) / (100 + rate));
+    const vatOre = grossOre - netOre;
+    return { ratePct: rate, direction: 'inkl', netOre, vatOre, grossOre };
+  }
+
+  const netOre = cleanAmount;
+  const vatOre = Math.round((netOre * rate) / 100);
+  const grossOre = netOre + vatOre;
+  return { ratePct: rate, direction: 'excl', netOre, vatOre, grossOre };
+}
+
+function estimateGrundavdragOre(incomeAfterSchablonOre) {
+  const x = Math.max(0, Math.round(incomeAfterSchablonOre));
+  if (x <= 0) return 0;
+  if (x <= 2480000) return Math.min(x, 2480000);
+  if (x <= 5820000) return 2480000;
+  if (x <= 15900000) {
+    const extra = Math.round((x - 5820000) * 0.2);
+    return Math.min(SE_RULES.grundavdragMaxOre, 2480000 + extra);
+  }
+  if (x <= 18300000) return SE_RULES.grundavdragMaxOre;
+  if (x <= 45500000) {
+    const reduction = Math.round((x - 18300000) * 0.1);
+    return Math.max(SE_RULES.grundavdragMinOre, SE_RULES.grundavdragMaxOre - reduction);
+  }
+  return SE_RULES.grundavdragMinOre;
+}
+
+function calculateEnskildFirma(input = {}) {
+  const mode = input.mode === 'annual' ? 'annual' : 'single';
+  const vatRate = SE_RULES.momsRates.includes(Number(input.vatRate)) ? Number(input.vatRate) : 25;
+  const direction = input.direction === 'inkl' ? 'inkl' : 'excl';
+  const amountOre = Math.max(0, Math.round(Number(input.amountOre) || 0));
+  const expensesOre = Math.max(0, Math.round(Number(input.expensesOre) || 0));
+  const reducedEgen = Boolean(input.reducedEgen);
+  const applyGrundavdrag = mode === 'annual' && Boolean(input.applyGrundavdrag);
+  const municipalPct = Math.min(40, Math.max(20, Number(input.municipalPct) || 32));
+  const municipalBp = Math.round(municipalPct * 100);
+
+  const moms = splitMoms(amountOre, vatRate, direction);
+  const egenRateBp = reducedEgen ? SE_RULES.egenavgifterReducedBp : SE_RULES.egenavgifterFullBp;
+  const schablonPct = reducedEgen ? SE_RULES.schablonReducedPct : SE_RULES.schablonFullPct;
+
+  const profitRawOre = moms.netOre - expensesOre;
+  const profitBeforeSchablonOre = Math.max(0, profitRawOre);
+  const schablonOre = Math.round((profitBeforeSchablonOre * schablonPct) / 100);
+  const profitAfterSchablonOre = profitBeforeSchablonOre - schablonOre;
+  const egenavgifterOre = Math.round((profitAfterSchablonOre * egenRateBp) / 10000);
+
+  const grundavdragOre = applyGrundavdrag ? estimateGrundavdragOre(profitAfterSchablonOre) : 0;
+  const taxableIncomeOre = Math.max(0, profitAfterSchablonOre - grundavdragOre);
+  const municipalTaxOre = Math.round((taxableIncomeOre * municipalBp) / 10000);
+
+  const stateTaxBaseOre = mode === 'annual'
+    ? Math.max(0, taxableIncomeOre - SE_RULES.statligSkiktgrans2026Ore)
+    : 0;
+  const stateTaxOre = Math.round((stateTaxBaseOre * SE_RULES.statligRatePct) / 100);
+
+  const incomeTaxOre = municipalTaxOre + stateTaxOre;
+  const totalTaxReserveOre = egenavgifterOre + incomeTaxOre;
+  const totalSkatteverketOre = moms.vatOre + totalTaxReserveOre;
+  // Exact conservation: moms.vatOre + expensesOre + totalTaxReserveOre + netKeptOre === moms.grossOre
+  const netKeptOre = moms.grossOre - totalSkatteverketOre - expensesOre;
+
+  const effectiveReserveBp = profitBeforeSchablonOre > 0
+    ? Math.round((totalTaxReserveOre * 10000) / profitBeforeSchablonOre)
+    : 0;
+
+  const momsRatioPct = Math.min(200, Math.round((moms.netOre * 100) / SE_RULES.momsThresholdOre));
+  const exceedsMomsThreshold = moms.netOre > SE_RULES.momsThresholdOre;
+  const stateTaxRatioPct = Math.min(200, Math.round((taxableIncomeOre * 100) / SE_RULES.statligSkiktgrans2026Ore));
+  const exceedsStateTax = taxableIncomeOre > SE_RULES.statligSkiktgrans2026Ore;
+
+  return {
+    mode,
+    vatRate,
+    direction,
+    netOre: moms.netOre,
+    vatOre: moms.vatOre,
+    grossOre: moms.grossOre,
+    expensesOre,
+    profitRawOre,
+    profitBeforeSchablonOre,
+    schablonPct,
+    schablonOre,
+    profitAfterSchablonOre,
+    egenRateBp,
+    egenavgifterOre,
+    applyGrundavdrag,
+    grundavdragOre,
+    taxableIncomeOre,
+    municipalBp,
+    municipalTaxOre,
+    stateTaxBaseOre,
+    stateTaxOre,
+    incomeTaxOre,
+    totalTaxReserveOre,
+    totalSkatteverketOre,
+    netKeptOre,
+    effectiveReserveBp,
+    momsThresholdOre: SE_RULES.momsThresholdOre,
+    momsRatioPct,
+    exceedsMomsThreshold,
+    stateTaxThresholdOre: SE_RULES.statligSkiktgrans2026Ore,
+    stateTaxRatioPct,
+    exceedsStateTax
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    LAW_META,
+    SE_RULES,
+    parseIsoDateUtc,
+    isLawReviewDue,
+    parseSekToOre,
+    formatOre,
+    formatCompactOre,
+    splitMoms,
+    estimateGrundavdragOre,
+    calculateEnskildFirma
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'se-moms-calc.language';
+const stateKey = 'se-moms-calc.state';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+let toastTimer = 0;
+
+function showToast(message, durationMs = 1800) {
+  if (!toast) return;
+  clearTimeout(toastTimer);
+  toast.textContent = String(message ?? '');
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+const DEFAULT_STATE = Object.freeze({
+  mode: 'single',
+  direction: 'excl',
+  vatRate: 25,
+  amountStr: '50 000',
+  expensesStr: '0',
+  municipalPct: 32,
+  reducedEgen: false,
+  applyGrundavdrag: false,
+  activeTab: 'calc'
+});
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('archive:se-moms-calc:v002:' + stateKey);
+    if (!raw) return { ...DEFAULT_STATE };
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { ...DEFAULT_STATE };
+    return {
+      mode: parsed.mode === 'annual' ? 'annual' : 'single',
+      direction: parsed.direction === 'inkl' ? 'inkl' : 'excl',
+      vatRate: SE_RULES.momsRates.includes(Number(parsed.vatRate)) ? Number(parsed.vatRate) : 25,
+      amountStr: typeof parsed.amountStr === 'string' ? parsed.amountStr : DEFAULT_STATE.amountStr,
+      expensesStr: typeof parsed.expensesStr === 'string' ? parsed.expensesStr : DEFAULT_STATE.expensesStr,
+      municipalPct: Math.min(35, Math.max(29, Number(parsed.municipalPct) || 32)),
+      reducedEgen: Boolean(parsed.reducedEgen),
+      applyGrundavdrag: Boolean(parsed.applyGrundavdrag),
+      activeTab: parsed.activeTab === 'summary' ? 'summary' : 'calc'
+    };
+  } catch {
+    return { ...DEFAULT_STATE };
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:se-moms-calc:v002:' + stateKey, JSON.stringify(state));
+  } catch {}
+}
+
+let state = loadState();
+let undoSnapshot = null;
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:se-moms-calc:v002:' + storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function currentStrings() {
+  return messages[currentLang()] || messages.en;
+}
+
+function translate() {
+  const code = currentLang();
+  const t = currentStrings();
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  el('expensesInput').setAttribute('placeholder', t.expensesPlaceholder || '0');
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'se-moms-calc', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:se-moms-calc:v002:' + storageKey, choice);
+    else localStorage.removeItem('archive:se-moms-calc:v002:' + storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+document.addEventListener('keydown', e => {
+  if (e.key !== '?' || e.ctrlKey || e.metaKey || e.altKey || dialog.open) return;
+  const tag = (document.activeElement?.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+  e.preventDefault();
+  dialog.showModal();
+});
+
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const t = currentStrings();
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = document.title;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast(t.shareCopied);
+        return;
+      } catch {}
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = summary;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      showToast(ok ? t.shareCopied : t.shareFailed);
+    } catch {
+      showToast(t.shareFailed);
+    }
+  };
+}
+
+function updateLawBanner() {
+  const banner = el('lawReviewBanner');
+  if (banner) {
+    banner.hidden = !isLawReviewDue(new Date(), LAW_META);
+  }
+}
+
+function setActiveTab(tab) {
+  state.activeTab = tab === 'summary' ? 'summary' : 'calc';
+  const isCalc = state.activeTab === 'calc';
+  el('tabCalc').setAttribute('aria-selected', String(isCalc));
+  el('tabSummary').setAttribute('aria-selected', String(!isCalc));
+  el('panelInput').classList.toggle('is-active', isCalc);
+  el('panelResult').classList.toggle('is-active', !isCalc);
+  saveState();
+}
+
+const RATE_BUTTONS = [
+  [25, 'rate25'],
+  [12, 'rate12'],
+  [6, 'rate6'],
+  [0, 'rate0']
+];
+
+function syncControlsFromState() {
+  el('modeSingle').setAttribute('aria-pressed', String(state.mode === 'single'));
+  el('modeAnnual').setAttribute('aria-pressed', String(state.mode === 'annual'));
+  el('dirExcl').setAttribute('aria-pressed', String(state.direction === 'excl'));
+  el('dirInkl').setAttribute('aria-pressed', String(state.direction === 'inkl'));
+  for (const [rate, id] of RATE_BUTTONS) {
+    const btn = el(id);
+    if (btn) btn.setAttribute('aria-pressed', String(state.vatRate === rate));
+  }
+  if (el('amountInput').value !== state.amountStr) el('amountInput').value = state.amountStr;
+  if (el('expensesInput').value !== state.expensesStr) el('expensesInput').value = state.expensesStr;
+  el('municipalSelect').value = String(state.municipalPct);
+  el('egenReducedToggle').checked = state.reducedEgen;
+  el('grundavdragToggle').checked = state.applyGrundavdrag;
+  el('grundavdragToggle').disabled = state.mode !== 'annual';
+  el('undoBtn').disabled = !undoSnapshot;
+  setActiveTab(state.activeTab);
+}
+
+function formatPercent(bp, lang) {
+  const pct = (bp / 100).toFixed(2).replace(/\.00$/, '');
+  return lang === 'en' ? `${pct}%` : `${pct.replace('.', ',')} %`;
+}
+
+function render() {
+  const lang = currentLang();
+  const t = currentStrings();
+  updateLawBanner();
+
+  el('amountLabel').textContent = state.direction === 'inkl' ? t.amountLabelInkl : t.amountLabelExcl;
+  el('amountHint').textContent = state.mode === 'annual' ? t.amountHintAnnual : t.amountHintSingle;
+
+  const amountOre = parseSekToOre(state.amountStr);
+  const expensesOre = parseSekToOre(state.expensesStr);
+  const invalid = amountOre === null || expensesOre === null;
+  for (const [id, ore] of [['amountInput', amountOre], ['expensesInput', expensesOre]]) {
+    const input = el(id);
+    input.setAttribute('aria-invalid', String(ore === null));
+    const hint = el(id + 'Error');
+    hint.hidden = ore !== null;
+    hint.textContent = t.amountError;
+  }
+  el('copySummaryBtn').disabled = el('printBtn').disabled = invalid;
+  if (invalid) {
+    for (const id of ['mqVat','mqReserve','mqNet','heroGrossVal','heroSkattVal','reservePctPill']) {
+      el(id).textContent = '—';
+    }
+    for (const node of document.querySelectorAll('#panelResult [id^="val"]')) node.textContent = '—';
+    el('heroNetOutput').textContent = t.paused;
+    el('lossBanner').hidden = el('annualMeters').hidden = true;
+    return;
+  }
+  const res = calculateEnskildFirma({
+    mode: state.mode,
+    vatRate: state.vatRate,
+    direction: state.direction,
+    amountOre,
+    expensesOre,
+    municipalPct: state.municipalPct,
+    reducedEgen: state.reducedEgen,
+    applyGrundavdrag: state.applyGrundavdrag
+  });
+
+  // Mobile quick summary bar
+  el('mqVat').textContent = formatCompactOre(res.vatOre, lang);
+  el('mqReserve').textContent = formatCompactOre(res.totalTaxReserveOre, lang);
+  el('mqNet').textContent = formatCompactOre(res.netKeptOre, lang);
+
+  // Hero card
+  el('heroNetOutput').textContent = formatOre(res.netKeptOre, lang, true);
+  el('heroGrossVal').textContent = formatOre(res.grossOre, lang, true);
+  el('heroSkattVal').textContent = formatOre(res.totalSkatteverketOre, lang, true);
+  el('reservePctPill').textContent = `${formatPercent(res.effectiveReserveBp, lang)} ${t.heroReservePct}`;
+
+  // Moms card
+  el('valExclMoms').textContent = formatOre(res.netOre, lang, true);
+  el('labelMomsRow').textContent = `${t.rowMoms} (${res.vatRate}%)`;
+  el('valMoms').textContent = formatOre(res.vatOre, lang, true);
+  el('valInklMoms').textContent = formatOre(res.grossOre, lang, true);
+
+  // Enskild Firma card
+  el('lossBanner').hidden = res.profitRawOre >= 0;
+  el('valExpenses').textContent = formatOre(res.expensesOre, lang, true);
+  el('valProfitPre').textContent = formatOre(res.profitBeforeSchablonOre, lang, true);
+  el('labelSchablonRow').textContent = `${t.rowSchablon} (${res.schablonPct}%)`;
+  el('valSchablon').textContent = res.schablonOre > 0 ? `−${formatOre(res.schablonOre, lang, true)}` : formatOre(0, lang, true);
+  el('valProfitAfter').textContent = formatOre(res.profitAfterSchablonOre, lang, true);
+  el('labelEgenRow').textContent = `${t.rowEgenavgifter} (${formatPercent(res.egenRateBp, lang)})`;
+  el('valEgen').textContent = formatOre(res.egenavgifterOre, lang, true);
+
+  el('rowGrundavdragWrap').hidden = !(res.mode === 'annual' && res.applyGrundavdrag);
+  el('valGrundavdrag').textContent = res.grundavdragOre > 0 ? `−${formatOre(res.grundavdragOre, lang, true)}` : formatOre(0, lang, true);
+
+  el('labelMunicipalRow').textContent = `${t.rowMunicipal} (${state.municipalPct}%)`;
+  el('valMunicipal').textContent = formatOre(res.municipalTaxOre, lang, true);
+
+  el('rowStateTaxWrap').hidden = !(res.mode === 'annual' && res.stateTaxOre > 0);
+  el('valStateTax').textContent = formatOre(res.stateTaxOre, lang, true);
+
+  el('valTotalReserve').textContent = formatOre(res.totalTaxReserveOre, lang, true);
+  el('valTotalSkatt').textContent = formatOre(res.totalSkatteverketOre, lang, true);
+  el('valNetKept').textContent = formatOre(res.netKeptOre, lang, true);
+
+  // Annual threshold meters
+  const metersWrap = el('annualMeters');
+  metersWrap.hidden = res.mode !== 'annual';
+  if (res.mode === 'annual') {
+    el('momsMeterVal').textContent = `${res.momsRatioPct}%`;
+    const momsBar = el('momsMeterBar');
+    momsBar.style.width = `${Math.min(100, res.momsRatioPct)}%`;
+    momsBar.className = 'meter-fill ' + (res.exceedsMomsThreshold ? 'is-warn' : 'is-ok');
+    el('momsMeterStatus').textContent = res.exceedsMomsThreshold ? t.momsMeterOver : t.momsMeterUnder;
+
+    el('stateMeterVal').textContent = `${res.stateTaxRatioPct}%`;
+    const stateBar = el('stateMeterBar');
+    stateBar.style.width = `${Math.min(100, res.stateTaxRatioPct)}%`;
+    stateBar.className = 'meter-fill ' + (res.exceedsStateTax ? 'is-warn' : 'is-ok');
+    el('stateMeterStatus').textContent = res.exceedsStateTax ? t.stateMeterOver : t.stateMeterUnder;
+  }
+
+  el('printMeta').textContent = `${LAW_META.authority} ${LAW_META.taxYear} · ${res.mode === 'annual' ? t.modeAnnual : t.modeSingle} · ${RELEASE}`;
+}
+
+function buildSummaryText() {
+  const lang = currentLang();
+  const t = currentStrings();
+  const amountOre = parseSekToOre(state.amountStr);
+  const expensesOre = parseSekToOre(state.expensesStr);
+  const res = calculateEnskildFirma({
+    mode: state.mode,
+    vatRate: state.vatRate,
+    direction: state.direction,
+    amountOre,
+    expensesOre,
+    municipalPct: state.municipalPct,
+    reducedEgen: state.reducedEgen,
+    applyGrundavdrag: state.applyGrundavdrag
+  });
+
+  const lines = [
+    `${t.appTitle} (${LAW_META.authority} ${LAW_META.taxYear})`,
+    `${t.rowExclMoms}: ${formatOre(res.netOre, lang, true)}`,
+    `${t.rowMoms} (${res.vatRate}%): ${formatOre(res.vatOre, lang, true)}`,
+    `${t.rowInklMoms}: ${formatOre(res.grossOre, lang, true)}`,
+    `${t.rowExpenses}: ${formatOre(res.expensesOre, lang, true)}`,
+    `${t.rowProfitPre}: ${formatOre(res.profitBeforeSchablonOre, lang, true)}`,
+    `${t.rowSchablon} (${res.schablonPct}%): −${formatOre(res.schablonOre, lang, true)}`,
+    `${t.rowProfitAfter}: ${formatOre(res.profitAfterSchablonOre, lang, true)}`,
+    `${t.rowEgenavgifter} (${formatPercent(res.egenRateBp, lang)}): ${formatOre(res.egenavgifterOre, lang, true)}`
+  ];
+  if (res.mode === 'annual' && res.applyGrundavdrag) {
+    lines.push(`${t.rowGrundavdrag}: −${formatOre(res.grundavdragOre, lang, true)}`);
+  }
+  lines.push(`${t.rowMunicipal} (${state.municipalPct}%): ${formatOre(res.municipalTaxOre, lang, true)}`);
+  if (res.stateTaxOre > 0) lines.push(`${t.rowStateTax}: ${formatOre(res.stateTaxOre, lang, true)}`);
+  lines.push(
+    `${t.rowTotalReserve}: ${formatOre(res.totalTaxReserveOre, lang, true)}`,
+    `${t.rowTotalSkatt}: ${formatOre(res.totalSkatteverketOre, lang, true)}`,
+    `${t.rowNetKept}: ${formatOre(res.netKeptOre, lang, true)}`
+  );
+  return lines.join('\n');
+}
+
+function recordUndo() {
+  undoSnapshot = { ...state };
+  el('undoBtn').disabled = false;
+}
+
+el('tabCalc').onclick = () => setActiveTab('calc');
+el('tabSummary').onclick = () => setActiveTab('summary');
+
+el('modeSingle').onclick = () => {
+  state.mode = 'single';
+  syncControlsFromState();
+  saveState();
+  render();
+};
+el('modeAnnual').onclick = () => {
+  state.mode = 'annual';
+  syncControlsFromState();
+  saveState();
+  render();
+};
+
+el('dirExcl').onclick = () => {
+  state.direction = 'excl';
+  syncControlsFromState();
+  saveState();
+  render();
+};
+el('dirInkl').onclick = () => {
+  state.direction = 'inkl';
+  syncControlsFromState();
+  saveState();
+  render();
+};
+
+for (const [rate, id] of RATE_BUTTONS) {
+  const btn = el(id);
+  if (btn) {
+    btn.onclick = () => {
+      state.vatRate = rate;
+      syncControlsFromState();
+      saveState();
+      render();
+    };
+  }
+}
+
+for (const id of ['preset10k', 'preset25k', 'preset50k', 'preset100k', 'preset500k']) {
+  const btn = el(id);
+  if (btn) {
+    btn.onclick = () => {
+      const val = Number(btn.dataset.preset) || 0;
+      state.amountStr = String(val).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+      el('amountInput').value = state.amountStr;
+      saveState();
+      render();
+    };
+  }
+}
+
+el('amountInput').oninput = () => {
+  state.amountStr = el('amountInput').value;
+  saveState();
+  render();
+};
+
+el('expensesInput').oninput = () => {
+  state.expensesStr = el('expensesInput').value;
+  saveState();
+  render();
+};
+
+el('municipalSelect').onchange = () => {
+  state.municipalPct = Math.min(35, Math.max(29, Number(el('municipalSelect').value) || 32));
+  saveState();
+  render();
+};
+
+el('egenReducedToggle').onchange = () => {
+  state.reducedEgen = el('egenReducedToggle').checked;
+  saveState();
+  render();
+};
+
+el('grundavdragToggle').onchange = () => {
+  state.applyGrundavdrag = el('grundavdragToggle').checked;
+  saveState();
+  render();
+};
+
+el('loadSampleBtn').onclick = () => {
+  recordUndo();
+  state = {
+    ...state,
+    mode: 'annual',
+    direction: 'excl',
+    vatRate: 25,
+    amountStr: '780 000',
+    expensesStr: '65 000',
+    municipalPct: 32,
+    reducedEgen: false,
+    applyGrundavdrag: true
+  };
+  syncControlsFromState();
+  saveState();
+  render();
+  showToast(currentStrings().toastSample);
+};
+
+el('resetBtn').onclick = () => {
+  recordUndo();
+  state = {
+    ...DEFAULT_STATE,
+    amountStr: '0',
+    expensesStr: '0',
+    activeTab: state.activeTab
+  };
+  syncControlsFromState();
+  saveState();
+  render();
+  showToast(currentStrings().toastReset, 2400);
+};
+
+el('undoBtn').onclick = () => {
+  if (!undoSnapshot) return;
+  state = { ...undoSnapshot };
+  undoSnapshot = null;
+  syncControlsFromState();
+  saveState();
+  render();
+  showToast(currentStrings().toastUndo);
+};
+
+el('copySummaryBtn').onclick = async () => {
+  const t = currentStrings();
+  const text = buildSummaryText();
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(t.toastCopied);
+      return;
+    } catch {}
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    showToast(ok ? t.toastCopied : t.toastCopyFail);
+  } catch {
+    showToast(t.toastCopyFail);
+  }
+};
+
+el('printBtn').onclick = () => {
+  window.print();
+};
+
+if (typeof window !== 'undefined') {
+  window.__seMomsHasWork = () => {
+    const amountOre = parseSekToOre(state.amountStr);
+    const expensesOre = parseSekToOre(state.expensesStr);
+    return amountOre !== 5000000 || expensesOre !== 0;
+  };
+}
+
+syncControlsFromState();
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'se-moms-calc-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
