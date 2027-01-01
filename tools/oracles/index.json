@@ -1,0 +1,676 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "se-moms-calc",
+  "cases": [
+    {
+      "id": "SE-MOMS-ADD-25-10K",
+      "kind": "spot-check",
+      "origin": "official-example",
+      "ruleVersion": "se-2025-2026",
+      "sourceRefs": [
+        "S1:Skatteverket-Momssatser",
+        "LAW-SPEC-Case-1"
+      ],
+      "input": {
+        "mode": "single",
+        "direction": "excl",
+        "vatRate": "25",
+        "amount": "10000",
+        "expenses": "0",
+        "municipalPct": "32",
+        "reducedEgen": false,
+        "applyGrundavdrag": false
+      },
+      "expected": {
+        "netOre": "1000000",
+        "vatOre": "250000",
+        "grossOre": "1250000",
+        "totalTaxReserveOre": "457275",
+        "netKeptOre": "542725",
+        "effectiveReserveBp": "4573"
+      },
+      "derivation": [
+        "net = 10 000,00 kr (1 000 000 öre); moms 25% = 2 500,00 kr; gross = 12 500,00 kr",
+        "schablon 25% = 2 500,00 kr -> base = 7 500,00 kr (750 000 öre)",
+        "egenavgifter 28.97% = 217 275 öre; municipal 32% = 240 000 öre -> reserve = 457 275 öre"
+      ]
+    },
+    {
+      "id": "SE-MOMS-EXTRACT-25-12500",
+      "kind": "spot-check",
+      "origin": "official-example",
+      "ruleVersion": "se-2025-2026",
+      "sourceRefs": [
+        "S1:Skatteverket-Momssatser",
+        "LAW-SPEC-Case-2"
+      ],
+      "input": {
+        "mode": "single",
+        "direction": "inkl",
+        "vatRate": "25",
+        "amount": "12500",
+        "expenses": "0",
+        "municipalPct": "32",
+        "reducedEgen": false,
+        "applyGrundavdrag": false
+      },
+      "expected": {
+        "netOre": "1000000",
+        "vatOre": "250000",
+        "grossOre": "1250000"
+      },
+      "derivation": [
+        "gross = 12 500,00 kr (1 250 000 öre)",
+        "net = round_half_up(1 250 000 * 100 / 125) = 1 000 000 öre (10 000,00 kr)",
+        "moms = 1 250 000 - 1 000 000 = 250 000 öre (2 500,00 kr)"
+      ]
+    },
+    {
+      "id": "SE-MOMS-ADD-12-10K",
+      "kind": "spot-check",
+      "origin": "official-example",
+      "ruleVersion": "se-2025-2026",
+      "sourceRefs": [
+        "S1:Skatteverket-Momssatser",
+        "LAW-SPEC-Case-3"
+      ],
+      "input": {
+        "mode": "single",
+        "direction": "excl",
+        "vatRate": "12",
+        "amount": "10000",
+        "expenses": "0",
+        "municipalPct": "32",
+        "reducedEgen": false,
+        "applyGrundavdrag": false
+      },
+      "expected": {
+        "netOre": "1000000",
+        "vatOre": "120000",
+        "grossOre": "1120000"
+      },
+      "derivation": [
+        "net = 10 000,00 kr; moms 12% = 1 200,00 kr; gross = 11 200,00 kr"
+      ]
+    },
+    {
+      "id": "SE-MOMS-ADD-6-10K",
+      "kind": "spot-check",
+      "origin": "official-example",
+      "ruleVersion": "se-2025-2026",
+      "sourceRefs": [
+        "S1:Skatteverket-Momssatser",
+        "LAW-SPEC-Case-4"
+      ],
+      "input": {
+        "mode": "single",
+        "direction": "excl",
+        "vatRate": "6",
+        "amount": "10000",
+        "expenses": "0",
+        "municipalPct": "32",
+        "reducedEgen": false,
+        "applyGrundavdrag": false
+      },
+      "expected": {
+        "netOre": "1000000",
+        "vatOre": "60000",
+        "grossOre": "1060000"
+      },
+      "derivation": [
+        "net = 10 000,00 kr; moms 6% = 600,00 kr; gross = 10 600,00 kr"
+      ]
+    },
+    {
+      "id": "SE-MOMS-EXEMPT-THRESHOLD-EXACT",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "se-2025-2026",
+      "sourceRefs": [
+        "S2:Skatteverket-Momsbefrielse",
+        "LAW-SPEC-Case-5"
+      ],
+      "input": {
+        "mode": "annual",
+        "direction": "excl",
+        "vatRate": "25",
+        "amount": "120000",
+        "expenses": "0",
+        "municipalPct": "32",
+        "reducedEgen": false,
+        "applyGrundavdrag": false
+      },
+      "expected": {
+        "netOre": "12000000",
+        "exceedsMomsThreshold": false,
+        "momsRatioPct": "100"
+      },
+      "derivation": [
+        "120 000,00 kr excl. moms <= 120 000,00 kr threshold -> exempt eligible (exceedsMomsThreshold = false)"
+      ]
+    },
+    {
+      "id": "SE-MOMS-EXEMPT-THRESHOLD-OVER",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "se-2025-2026",
+      "sourceRefs": [
+        "S2:Skatteverket-Momsbefrielse",
+        "LAW-SPEC-Case-5"
+      ],
+      "input": {
+        "mode": "annual",
+        "direction": "excl",
+        "vatRate": "25",
+        "amount": "120000,01",
+        "expenses": "0",
+        "municipalPct": "32",
+        "reducedEgen": false,
+        "applyGrundavdrag": false
+      },
+      "expected": {
+        "netOre": "12000001",
+        "exceedsMomsThreshold": true,
+        "momsRatioPct": "100"
+      },
+      "derivation": [
+        "120 000,01 kr excl. moms > 120 000,00 kr threshold -> exceedsMomsThreshold = true"
+      ]
+    },
+    {
+      "id": "SE-MOMS-EXTRACT-12-1K-CONSERVATION",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "se-2025-2026",
+      "sourceRefs": [
+        "S1:Skatteverket-Momssatser",
+        "se-moms-calc/tools/verify.mjs"
+      ],
+      "input": {
+        "mode": "single",
+        "direction": "inkl",
+        "vatRate": "12",
+        "amount": "1000",
+        "expenses": "0",
+        "municipalPct": "32",
+        "reducedEgen": false,
+        "applyGrundavdrag": false
+      },
+      "expected": {
+        "netOre": "89286",
+        "vatOre": "10714",
+        "grossOre": "100000"
+      },
+      "derivation": [
+        "100 000 * 100 / 112 = 89 285.714... -> round_half_up = 89 286 öre (892,86 kr)",
+        "moms = 100 000 - 89 286 = 10 714 öre (107,14 kr); sum = 100 000 öre"
+      ]
+    },
+    {
+      "id": "SE-MOMS-EXTRACT-6-1K-CONSERVATION",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "se-2025-2026",
+      "sourceRefs": [
+        "S1:Skatteverket-Momssatser"
+      ],
+      "input": {
+        "mode": "single",
+        "direction": "inkl",
+        "vatRate": "6",
+        "amount": "1000",
+        "expenses": "0",
+        "municipalPct": "32",
+        "reducedEgen": false,
+        "applyGrundavdrag": false
+      },
+      "expected": {
+        "netOre": "94340",
+        "vatOre": "5660",
+        "grossOre": "100000"
+      },
+      "derivation": [
+        "100 000 * 100 / 106 = 94 339.6226... -> round_half_up = 94 340 öre (943,40 kr)",
+        "moms = 100 000 - 94 340 = 5 660 öre (56,60 kr); sum = 100 000 öre"
+      ]
+    },
+    {
+      "id": "SE-MOMS-ZERO-RATE-10K",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "se-2025-2026",
+      "sourceRefs": [
+        "S1:Skatteverket-Momssatser",
+        "S2:Skatteverket-Momsbefrielse"
+      ],
+      "input": {
+        "mode": "single",
+        "direction": "excl",
+        "vatRate": "0",
+        "amount": "10000",
+        "expenses": "0",
+        "municipalPct": "32",
+        "reducedEgen": false,
+        "applyGrundavdrag": false
+      },
+      "expected": {
+        "netOre": "1000000",
+        "vatOre": "0",
+        "grossOre": "1000000"
+      },
+      "derivation": [
+        "0% moms -> vatOre = 0, grossOre = netOre = 1 000 000 öre"
+      ]
+    },
+    {
+      "id": "SE-EF-SINGLE-100K-FULL",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "se-2025-2026",
+      "sourceRefs": [
+        "Skatteverket-Egenavgifter-2026",
+        "se-moms-calc/tools/verify.mjs"
+      ],
+      "input": {
+        "mode": "single",
+        "direction": "excl",
+        "vatRate": "25",
+        "amount": "100000",
+        "expenses": "0",
+        "municipalPct": "32",
+        "reducedEgen": false,
+        "applyGrundavdrag": false
+      },
+      "expected": {
+        "netOre": "10000000",
+        "vatOre": "2500000",
+        "grossOre": "12500000",
+        "schablonOre": "2500000",
+        "profitAfterSchablonOre": "7500000",
+        "egenavgifterOre": "2172750",
+        "municipalTaxOre": "2400000",
+        "totalTaxReserveOre": "4572750",
+        "totalSkatteverketOre": "7072750",
+        "netKeptOre": "5427250"
+      },
+      "derivation": [
+        "profit = 100 000,00 kr; schablon 25% = 25 000,00 kr -> base = 75 000,00 kr",
+        "egenavgifter 28.97% = 21 727,50 kr; municipal 32% = 24 000,00 kr -> reserve = 45 727,50 kr",
+        "total Skatteverket = 25 000,00 + 45 727,50 = 70 727,50 kr; net kept = 54 272,50 kr"
+      ]
+    },
+    {
+      "id": "SE-EF-SINGLE-100K-REDUCED",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "se-2025-2026",
+      "sourceRefs": [
+        "Skatteverket-Egenavgifter-2026-Reduced"
+      ],
+      "input": {
+        "mode": "single",
+        "direction": "excl",
+        "vatRate": "25",
+        "amount": "100000",
+        "expenses": "0",
+        "municipalPct": "32",
+        "reducedEgen": true,
+        "applyGrundavdrag": false
+      },
+      "expected": {
+        "schablonPct": "10",
+        "schablonOre": "1000000",
+        "profitAfterSchablonOre": "9000000",
+        "egenRateBp": "1021",
+        "egenavgifterOre": "918900",
+        "municipalTaxOre": "2880000",
+        "totalTaxReserveOre": "3798900",
+        "netKeptOre": "6201100"
+      },
+      "derivation": [
+        "reduced egenavgifter 10.21% -> schablon 10% = 10 000,00 kr -> base = 90 000,00 kr",
+        "egenavgifter = 9 189,00 kr; municipal 32% = 28 800,00 kr -> reserve = 37 989,00 kr",
+        "net kept = 125 000,00 - 25 000,00 - 37 989,00 = 62 011,00 kr"
+      ]
+    },
+    {
+      "id": "SE-EF-ANNUAL-STATLIG-1M",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "se-2025-2026",
+      "sourceRefs": [
+        "Skatteverket-Skiktgrans-2026"
+      ],
+      "input": {
+        "mode": "annual",
+        "direction": "excl",
+        "vatRate": "25",
+        "amount": "1000000",
+        "expenses": "0",
+        "municipalPct": "32",
+        "reducedEgen": false,
+        "applyGrundavdrag": false
+      },
+      "expected": {
+        "profitAfterSchablonOre": "75000000",
+        "stateTaxBaseOre": "10700000",
+        "stateTaxOre": "2140000",
+        "incomeTaxOre": "26140000",
+        "totalTaxReserveOre": "47867500",
+        "netKeptOre": "52132500",
+        "exceedsMomsThreshold": true,
+        "exceedsStateTax": true
+      },
+      "derivation": [
+        "base = 750 000,00 kr; state tax excess over 643 000,00 kr = 107 000,00 kr",
+        "state tax 20% = 21 400,00 kr; municipal 32% = 240 000,00 kr; egenavgifter = 217 275,00 kr",
+        "total reserve = 478 675,00 kr; net kept = 1 250 000,00 - 250 000,00 - 478 675,00 = 521 325,00 kr"
+      ]
+    },
+    {
+      "id": "SE-EF-ANNUAL-SAMPLE-780K-GRUNDAVDRAG",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "se-2025-2026",
+      "sourceRefs": [
+        "Skatteverket-Egenavgifter-2026",
+        "se-moms-calc/app.js"
+      ],
+      "input": {
+        "mode": "annual",
+        "direction": "excl",
+        "vatRate": "25",
+        "amount": "780000",
+        "expenses": "65000",
+        "municipalPct": "32",
+        "reducedEgen": false,
+        "applyGrundavdrag": true
+      },
+      "expected": {
+        "profitBeforeSchablonOre": "71500000",
+        "schablonOre": "17875000",
+        "profitAfterSchablonOre": "53625000",
+        "grundavdragOre": "1730000",
+        "taxableIncomeOre": "51895000",
+        "egenavgifterOre": "15535163",
+        "municipalTaxOre": "16606400",
+        "stateTaxOre": "0",
+        "totalTaxReserveOre": "32141563",
+        "netKeptOre": "39358437",
+        "exceedsStateTax": false
+      },
+      "derivation": [
+        "profit = 780 000 - 65 000 = 715 000,00 kr; schablon 25% = 178 750,00 kr -> base = 536 250,00 kr",
+        "grundavdrag floor (>455 000) = 17 300,00 kr -> taxable = 518 950,00 kr (<= 643 000 -> state tax 0)",
+        "egenavgifter = round_half_up(53 625 000 * 2897 / 10000) = 15 535 163 öre",
+        "municipal 32% = 16 606 400 öre; total reserve = 32 141 563 öre; net kept = 39 358 437 öre"
+      ]
+    },
+    {
+      "id": "SE-EF-LOSS-ZERO-RESERVE",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "se-2025-2026",
+      "sourceRefs": [
+        "se-moms-calc/tools/verify.mjs"
+      ],
+      "input": {
+        "mode": "single",
+        "direction": "excl",
+        "vatRate": "25",
+        "amount": "10000",
+        "expenses": "15000",
+        "municipalPct": "32",
+        "reducedEgen": false,
+        "applyGrundavdrag": false
+      },
+      "expected": {
+        "profitRawOre": "-500000",
+        "profitBeforeSchablonOre": "0",
+        "totalTaxReserveOre": "0",
+        "effectiveReserveBp": "0",
+        "netKeptOre": "-500000"
+      },
+      "derivation": [
+        "expenses (15 000) > net (10 000) -> profitRaw = -5 000,00 kr, reserve = 0, netKept = -5 000,00 kr"
+      ]
+    },
+    {
+      "id": "SE-EF-GRUNDAVDRAG-MID-PEAK",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "se-2025-2026",
+      "sourceRefs": [
+        "se-moms-calc/docs/PARITY-MATRIX.md"
+      ],
+      "input": {
+        "mode": "annual",
+        "direction": "excl",
+        "vatRate": "0",
+        "amount": "200000",
+        "expenses": "0",
+        "municipalPct": "32",
+        "reducedEgen": false,
+        "applyGrundavdrag": true
+      },
+      "expected": {
+        "profitAfterSchablonOre": "15000000",
+        "grundavdragOre": "4316000",
+        "taxableIncomeOre": "10684000",
+        "municipalTaxOre": "3418880"
+      },
+      "derivation": [
+        "profitAfterSchablon = 150 000,00 kr (in [58 200, 159 000] band)",
+        "grundavdrag = 24 800 + round_half_up((150 000 - 58 200) * 0.20) = 24 800 + 18 360 = 43 160,00 kr",
+        "taxable = 106 840,00 kr; municipal 32% = 34 188,80 kr"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "SE-MOMS-AMOUNT-001: Non-negative SEK with 2 öre decimals, Swedish space/dot grouping and strict rejection of signs/scientific notation",
+      "digits": 2,
+      "decimal": ",",
+      "group": ".",
+      "allowGrouping": true,
+      "allowSpaceGrouping": true,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "100000000000",
+      "grouped": [
+        "1 234,56",
+        123456
+      ],
+      "extra": [
+        [
+          "1.234,56",
+          123456
+        ],
+        [
+          "−1250",
+          null
+        ],
+        [
+          "–1250",
+          null
+        ],
+        [
+          "(1250)",
+          null
+        ],
+        [
+          "1e3",
+          null
+        ],
+        [
+          "1000000000,01",
+          null
+        ],
+        [
+          "１２５０,５０",
+          125050
+        ],
+        [
+          "1,2,3",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "amountField": {
+        "basis": "SE-MOMS-FIELD-001: Invalid SEK amount retracts grossOre and recovers cleanly",
+        "field": "amount",
+        "outputId": "grossOre",
+        "valid": [
+          "10000",
+          1250000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1250",
+            null
+          ],
+          [
+            "−1250",
+            null
+          ],
+          [
+            "123,456",
+            null
+          ],
+          [
+            "1000000000,01",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "10 000,00",
+            1250000
+          ]
+        ]
+      },
+      "expensesField": {
+        "basis": "SE-MOMS-FIELD-002: Invalid deductible expenses retract netKeptOre and recover cleanly",
+        "field": "expenses",
+        "outputId": "netKeptOre",
+        "valid": [
+          "0",
+          2713625
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-500",
+            null
+          ],
+          [
+            "1000000000,01",
+            null
+          ],
+          [
+            "10 000",
+            2170900
+          ],
+          [
+            "0",
+            2713625
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "momsExemption120k": {
+        "basis": "SE-MOMS-BOUNDARY-120K: Skatteverket SEK 120,000 small-business Moms exemption threshold",
+        "field": "amount",
+        "outputId": "exceedsMomsThreshold",
+        "before": [
+          {
+            "mode": "annual",
+            "amount": "119999,99"
+          },
+          false
+        ],
+        "at": [
+          {
+            "mode": "annual",
+            "amount": "120000"
+          },
+          false
+        ],
+        "after": [
+          {
+            "mode": "annual",
+            "amount": "120000,01"
+          },
+          true
+        ]
+      },
+      "stateTaxSkiktgrans643k": {
+        "basis": "SE-MOMS-BOUNDARY-643K: 2026 statlig inkomstskatt skiktgräns at 643,000 SEK taxable base (857,333.34 kr net at 25% schablon)",
+        "field": "amount",
+        "outputId": "exceedsStateTax",
+        "before": [
+          {
+            "mode": "annual",
+            "amount": "857333,33"
+          },
+          false
+        ],
+        "at": [
+          {
+            "mode": "annual",
+            "amount": "857333,34"
+          },
+          false
+        ],
+        "after": [
+          {
+            "mode": "annual",
+            "amount": "857333,35"
+          },
+          true
+        ]
+      },
+      "moms12InklConservation": {
+        "basis": "SE-MOMS-BOUNDARY-12INKL: 12% inkl rounding conservation around 1,000.00 kr",
+        "field": "amount",
+        "outputId": "netOre",
+        "before": [
+          {
+            "direction": "inkl",
+            "vatRate": "12",
+            "amount": "999,99"
+          },
+          89285
+        ],
+        "at": [
+          {
+            "direction": "inkl",
+            "vatRate": "12",
+            "amount": "1000"
+          },
+          89286
+        ],
+        "after": [
+          {
+            "direction": "inkl",
+            "vatRate": "12",
+            "amount": "1000,01"
+          },
+          89287
+        ]
+      }
+    }
+  }
+}

@@ -2,17 +2,31 @@
 
 ## 狀態總覽
 - **產品名稱**：SE Moms & Enskild Firma（瑞典 Moms 增值稅與自僱留存）
-- **目前版本**：`v001 · Beta`（`version.js` 為 `const RELEASE = 'v001';`）
+- **目前版本**：`v003 · Beta`（`version.js` 為 `const RELEASE = 'v003';`，已完成 A 軌 `calculator-kit` v1.1 同位取代）
 - **地區分類**：**(A) 類硬法規地區限定 App**，`data-region="SE"`（Sweden，適用 Skatteverket 2025–2026 規定）
 - **支援語系**：Beta 期雙語 `[sv, en]`（Svenska / English，首選不支援回退 `en`）；`#language` 收折於「？」頂端（`R127`）；摘除 `Beta` 轉正前須補齊全 18 語系 UI。
-- **發布狀態**：已完成本機驗收與乾淨提交，**待 GH 發布員統一建倉、推送、啟用 Pages 與投遞 `directory-queue`**（依 `R162` / `R181` 單線解耦）。
+- **發布狀態**：已完成 `v003` 同位取代、雙端截圖自評與 `git commit & push`（待後續公關合批 `directory-queue`）。
 
-## 驗收與評審團 2.1 紀錄
-- `node tools/icons.mjs`、`node tools/prepare-preview.mjs`：通過（`v001`、`offline.html` 同步）
-- `node --test tools/verify.mjs`：**20 / 20 通過**（含 `LAW_META`、整數 öre 零尾差守恆、`Date.UTC` 跨年度檢核、雙語回退、`directory-names.json` 全 18 語、離線白名單與 SW 快取隔離）
-- `node ../webapp-kit/tools/stability-lint.mjs . --strict`：**0 error / 0 warning**
-- `node ../webapp-kit/tools/stability-smoke.mjs .`：**8 / 8 關全綠**
-- **評審團 2.1 雙端截圖實測（第 2 輪複驗）**：**93 / 100**（**無 P0 / P1**；`R105` / `R110` / `R099` / `R053` / `R127` / `R130` 全數 Pass；桌機 `1280×800` `headerH=44px`、`shRatio=1.13`，手機 `390×844` `headerH=44px`、`shRatio=1.27 / 1.22`；複驗後另完成 3 項 P2 細節微調並重跑硬防線全綠）
+## v003 A 軌同位取代驗收紀錄（2027-01-01）
+- **Parity Matrix**：見 [PARITY-MATRIX.md](PARITY-MATRIX.md)（14 項 `preserved`、1 項 `improved`，零功能閹割）
+- **描述檔與獨立 Oracle**：`tools/calculator-kit/descriptor.json`（純宣告式 BigInt DAG、零 JS eval）、`tools/oracles/index.json`（15 組手算／官方獨立 Oracle）、`calc-kit.js` / `calc-descriptor.js` / `calculator-kit.lock.json`（16 個編譯產物 100% 位元組一致）
+- **三方對拍＋四大測具**：舊版 `459ba1a:calc.js` × 新 `calculator-kit` 引擎 × 15 組 Oracle 共 **2,015 組 100% 通過**（`regressions=0`、`bothWrong=0`、`unresolved=0`、`invariantFailures=0`，共檢查 `10,075` 條守恆不變量；26 種非法／歧義金額全攔截；**14/14 故意破壞突變攔截**；`se-moms-calc.state` 雙向回退演練通過、毀損 JSON 原樣保留）
+- **硬防線**：
+  - `node tools/check-law-spec.mjs se-moms-calc --require-r0-verified`：`R0-VERIFIED` 通過
+  - `node --test tools/verify.mjs`：**22 / 22 通過**（新增 `calculator-kit` 委託、嚴格型別與 `formatOre` 斷言）
+  - `node tools/verify-calc-app.mjs se-moms-calc --require-law-spec --smoke`：**ok: true**（15 Oracle、6 R230 探針、`0 error / 0 warn`、`8/8 gates`）
+  - `node tools/stability-lint.mjs se-moms-calc --strict`：**0 error / 0 warning**
+  - `node tools/stability-smoke.mjs se-moms-calc`：**8 / 8 關全綠**
+  - `offline.html` 離線 `file://` 載入與列印 `[hidden]` 檢查（`printLeakCount=0`）全綠
+- **實圖檢視發現並已修復之 2 項實質問題**：
+  1. `calc.js` `_toNum()` 原本未轉 `$p.*` 回傳之數字字串（如 `"1730000"`），造成 `Estimated Grundavdrag` 畫面顯示 `−0.00 kr`；已修正轉 `number` 並於 `verify.mjs` 鎖定 `typeof` 與 `formatOre` 檢查，雙端實測重拍確認 `−17,300.00 kr`。
+  2. `style.css` 原 `@media screen { [hidden] }` 在列印時無法隱藏 `[hidden]` 元件（R202）；已改為全域 `[hidden] { display: none !important; }`， headless print media 驗證 `printLeakCount=0`。
+- **評審團 2.1 雙端截圖自評（`v003`）**：**93 / 100**（**0 P0 / 0 P1**；桌機 `1280×800` `headerH=44px`、`scrollW=1265`、黃條 `#lawReviewBanner` 於 `2027-01-01` 正常顯示且不擋主線；手機 `390×844` `headerH=44px`、`scrollW=390`；R203 最短路徑、R105/R110/R099/R053/R127/R130/R202 全 Pass）。
+
+## 2027 跨年度法規覆核待辦
+- `LAW_META.reviewDue` 保留 `'2027-01-01'`（不因換代自動順延，系統日 ≥ `2027-01-01` 已正常顯示提醒黃條）；另 `docs/LAW-SPEC.md` 註記 `2027-01-15`，後續跨年改版時統一對齊。
+- 查核 Skatteverket 2026 年 PBB 為 `59 200 kr`（ordinarie grundavdrag 約 `25 100 / 45 600 / 17 400 kr`），`v003` 為遵守「換代與法規跨年分離」保留舊曲線 `24 800 / 44 500 / 17 300 kr`，待 2027 年費率更新案一併處理。
+- 既有 `tools/smoke.mjs` 在本機無安裝 `playwright` 套件時回 exit 1（CI 環境安裝 playwright 執行），本機已改由零依賴 Chrome CDP 實測取代並通過 `stability-smoke.mjs` 8/8 關。
 
 ## 法規常數（`LAW_META`）
 - `region`: `'SE'`

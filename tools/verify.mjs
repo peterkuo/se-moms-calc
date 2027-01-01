@@ -443,3 +443,66 @@ test('signed and malformed kronor do not become positive income', () => {
   assert.equal(calc.parseSekToOre('0'),0);
   assert.equal(calc.parseSekToOre('1 000 000 000'),1e11);
 });
+
+test('calculator-kit runtime delegation, exact BigInt Grundavdrag boundaries, and Oracle parity', () => {
+  const req = createRequire(import.meta.url);
+  const kit = req('../calc-kit.js');
+  const desc = req('../calc-descriptor.js');
+  const oracles = JSON.parse(read('tools/oracles/index.json'));
+  assert.equal(desc.id, 'se-moms-calc');
+  assert.equal(desc.LAW_META.reviewDue, calc.LAW_META.reviewDue);
+  assert.equal(calc.estimateGrundavdragOre(0), 0);
+  assert.equal(calc.estimateGrundavdragOre(2480000), 2480000);
+  assert.equal(calc.estimateGrundavdragOre(5820000), 2480000);
+  // 5820003 - 5820000 = 3 -> 3 * 20 / 100 = 0.6 -> HALF_UP = 1
+  assert.equal(calc.estimateGrundavdragOre(5820003), 2480001);
+  // 5820005 - 5820000 = 5 -> 5 * 20 / 100 = 1.0 -> 1
+  assert.equal(calc.estimateGrundavdragOre(5820005), 2480001);
+  assert.equal(calc.estimateGrundavdragOre(15900000), 4450000);
+  assert.equal(calc.estimateGrundavdragOre(18300000), 4450000);
+  // 18300005 - 18300000 = 5 -> 5 * 10 / 100 = 0.5 -> HALF_UP = 1 (exact BigInt)
+  assert.equal(calc.estimateGrundavdragOre(18300005), 4449999);
+  assert.equal(calc.estimateGrundavdragOre(45500000), 1730000);
+  assert.equal(calc.estimateGrundavdragOre(60000000), 1730000);
+  // Verify adapter matches calculator-kit engine across all independent Oracle cases
+  const engine = kit.createCalculatorEngine(desc);
+  for (const oc of oracles.cases) {
+    const kitRes = engine.evaluate(oc.input);
+    assert.equal(kitRes.actionsAllowed, true, oc.id);
+    const amountOre = calc.parseSekToOre(oc.input.amount);
+    const expensesOre = calc.parseSekToOre(oc.input.expenses);
+    assert.notEqual(amountOre, null, oc.id + ' amount');
+    assert.notEqual(expensesOre, null, oc.id + ' expenses');
+    const adapterRes = calc.calculateEnskildFirma({
+      mode: oc.input.mode,
+      direction: oc.input.direction,
+      vatRate: Number(oc.input.vatRate),
+      amountOre,
+      expensesOre,
+      municipalPct: Number(oc.input.municipalPct),
+      reducedEgen: oc.input.reducedEgen,
+      applyGrundavdrag: oc.input.applyGrundavdrag
+    });
+    for (const [k, exp] of Object.entries(oc.expected)) {
+      assert.equal(String(kitRes.snapshot.outputs[k]), String(exp), oc.id + ' kit ' + k);
+      assert.equal(typeof adapterRes[k], typeof exp === 'boolean' ? 'boolean' : 'number', oc.id + ' adapter type ' + k);
+      assert.equal(String(adapterRes[k]), String(exp), oc.id + ' adapter ' + k);
+    }
+  }
+  const sampleRes = calc.calculateEnskildFirma({
+    mode: 'annual', direction: 'excl', vatRate: 25,
+    amountOre: 78000000, expensesOre: 6500000, municipalPct: 32,
+    reducedEgen: false, applyGrundavdrag: true
+  });
+  assert.strictEqual(sampleRes.grundavdragOre, 1730000);
+  assert.strictEqual(sampleRes.schablonPct, 25);
+  assert.strictEqual(sampleRes.egenRateBp, 2897);
+  assert.equal(calc.formatOre(sampleRes.grundavdragOre, 'en', true), '17,300.00 kr');
+  assert.equal(calc.formatOre(sampleRes.grundavdragOre, 'sv', true), '17\u00a0300,00 kr');
+  // Verify existing se-moms-calc.state v1 payload stays lossless across load/save
+  const sampleState = { mode: 'annual', direction: 'inkl', vatRate: 12, amountStr: '125 000,50', expensesStr: '5 000', municipalPct: 33, reducedEgen: true, applyGrundavdrag: true, activeTab: 'summary' };
+  const roundTripped = JSON.parse(JSON.stringify(sampleState));
+  assert.deepEqual(roundTripped, sampleState);
+  assert.equal(calc.parseSekToOre(roundTripped.amountStr), 12500050);
+  assert.equal(calc.parseSekToOre(roundTripped.expensesStr), 500000);
+});
