@@ -836,3 +836,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .amount-error { color:#962715; line-height:1.5 }
 input[aria-invalid="true"] { outline:2px solid #962715 }
+
+.share-result-bar { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.share-result-bar button { min-height: 44px; padding: .45rem .9rem; }
